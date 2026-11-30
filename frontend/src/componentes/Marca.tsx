@@ -1,4 +1,4 @@
-/** Logo do FinTrack: um gráfico subindo dentro de um quadrado verde. */
+/** Logo do IMoney: um gráfico subindo dentro de um quadrado verde. */
 export function Marca({ tamanho = "normal" }: { tamanho?: "normal" | "grande" }) {
   return (
     <span className={`marca marca-${tamanho}`}>
@@ -8,7 +8,7 @@ export function Marca({ tamanho = "normal" }: { tamanho?: "normal" | "grande" })
         <circle cx="25" cy="10" r="2.4" fill="#000" />
       </svg>
       <span>
-        Fin<strong>Track</strong>
+        I<strong>Money</strong>
       </span>
     </span>
   );

@@ -1,8 +1,8 @@
-// Comunicação com a API do FinTrack. Todas as telas usam `requisitar` ou `requisitarLista`.
+// Comunicação com a API do IMoney. Todas as telas usam `requisitar` ou `requisitarLista`.
 import type { Pagina } from "./tipos";
 
 const URL_API = import.meta.env.VITE_API_URL ?? "http://localhost:8000";
-const CHAVE_TOKEN = "fintrack:token";
+const CHAVE_TOKEN = "imoney:token";
 
 /** Erro "esperado" vindo da API, já com uma mensagem pronta para mostrar na tela. */
 export class ErroApi extends Error {
@@ -89,7 +89,7 @@ async function enviar(caminho: string, opcoes: RequestInit): Promise<{ corpo: un
 
   // Token vencido no meio do uso: avisa o app para voltar à tela de login
   if (resposta.status === 401 && token) {
-    window.dispatchEvent(new Event("fintrack:sessao-expirada"));
+    window.dispatchEvent(new Event("imoney:sessao-expirada"));
   }
 
   if (resposta.status === 204) return { corpo: undefined, resposta };

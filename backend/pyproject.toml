@@ -1,7 +1,7 @@
 [project]
-name = "fintrack-api"
+name = "imoney-api"
 version = "0.1.0"
-description = "API do FinTrack: controle financeiro com FastAPI e SQLAlchemy"
+description = "API do IMoney: controle financeiro com FastAPI e SQLAlchemy"
 authors = [
     { name = "Ryan Amorim de Castro Santana", email = "240086388+RyanBragajr@users.noreply.github.com" }
 ]

@@ -17,8 +17,8 @@ async def ciclo_de_vida(_app: FastAPI):
 
 
 app = FastAPI(
-    title="FinTrack API",
-    description="API do FinTrack, um controle financeiro pessoal: receitas, despesas, categorias e dashboard.",
+    title="IMoney API",
+    description="API do IMoney, um controle financeiro pessoal: receitas, despesas, categorias e dashboard.",
     version="0.1.0",
     lifespan=ciclo_de_vida,
 )

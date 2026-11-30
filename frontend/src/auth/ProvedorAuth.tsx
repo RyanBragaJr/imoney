@@ -24,8 +24,8 @@ export function ProvedorAuth({ children }: { children: ReactNode }) {
 
   // Se a API disser que o token venceu no meio do uso, volta para o login
   useEffect(() => {
-    window.addEventListener("fintrack:sessao-expirada", sair);
-    return () => window.removeEventListener("fintrack:sessao-expirada", sair);
+    window.addEventListener("imoney:sessao-expirada", sair);
+    return () => window.removeEventListener("imoney:sessao-expirada", sair);
   }, [sair]);
 
   const guardarSessao = useCallback((resposta: RespostaToken) => {

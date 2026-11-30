@@ -2,7 +2,7 @@ import os
 
 # Os testes usam um banco SQLite em memória: rápido e sem mexer no banco de verdade.
 # Precisa ser definido antes de importar o app, que lê a configuração ao carregar.
-os.environ["FINTRACK_DATABASE_URL"] = "sqlite://"
+os.environ["IMONEY_DATABASE_URL"] = "sqlite://"
 
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
