@@ -1,10 +1,10 @@
-"""Categorias que todo banco novo já ganha, para a pessoa não começar do zero."""
+"""Criação das tabelas e das categorias que toda conta nova já ganha."""
 
-from sqlalchemy import Engine, func, select
+from sqlalchemy import Engine
 from sqlalchemy.orm import Session
 
 from app.database import Base
-from app.models import Categoria, TipoTransacao
+from app.models import Categoria, TipoTransacao, Usuario
 
 RECEITA, DESPESA = TipoTransacao.RECEITA, TipoTransacao.DESPESA
 
@@ -23,9 +23,12 @@ CATEGORIAS_PADRAO = [
 
 
 def inicializar_banco(engine: Engine) -> None:
-    """Cria as tabelas (se não existirem) e as categorias padrão (se o banco estiver vazio)."""
+    """Cria as tabelas que ainda não existem."""
     Base.metadata.create_all(engine)
-    with Session(engine) as sessao:
-        if sessao.scalar(select(func.count()).select_from(Categoria)) == 0:
-            sessao.add_all(Categoria(nome=nome, tipo=tipo, cor=cor) for nome, tipo, cor in CATEGORIAS_PADRAO)
-            sessao.commit()
+
+
+def criar_categorias_padrao(sessao: Session, usuario: Usuario) -> None:
+    """Toda conta nova começa com estas categorias, para a pessoa não começar do zero."""
+    sessao.add_all(
+        Categoria(usuario=usuario, nome=nome, tipo=tipo, cor=cor) for nome, tipo, cor in CATEGORIAS_PADRAO
+    )

@@ -1,5 +1,5 @@
-def test_api_no_ar(cliente):
-    assert cliente.get("/saude").json() == {"status": "ok"}
+def test_api_no_ar(anonimo):
+    assert anonimo.get("/saude").json() == {"status": "ok"}
 
 
 def test_banco_novo_vem_com_categorias_padrao(cliente):

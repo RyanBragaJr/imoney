@@ -13,17 +13,46 @@ from app.seed import inicializar_banco  # noqa: E402
 
 
 @pytest.fixture
-def cliente():
-    """Cada teste começa com o banco zerado (só com as categorias padrão)."""
+def banco():
+    """Cada teste começa com o banco zerado."""
     Base.metadata.drop_all(engine)
     inicializar_banco(engine)
+
+
+def cadastrar(cliente: TestClient, nome: str, email: str, senha: str = "senha-de-teste") -> dict:
+    resposta = cliente.post("/auth/cadastro", json={"nome": nome, "email": email, "senha": senha})
+    assert resposta.status_code == 201, resposta.text
+    return resposta.json()
+
+
+@pytest.fixture
+def anonimo(banco):
+    """Cliente sem login."""
     with TestClient(app) as cliente:
         yield cliente
 
 
 @pytest.fixture
+def cliente(banco):
+    """Cliente já logado como Ana (a maioria dos testes usa este)."""
+    with TestClient(app) as cliente:
+        token = cadastrar(cliente, "Ana", "ana@email.com")["access_token"]
+        cliente.headers["Authorization"] = f"Bearer {token}"
+        yield cliente
+
+
+@pytest.fixture
+def outro_cliente(cliente):
+    """Um segundo usuário (Bruno), para conferir que um não enxerga os dados do outro."""
+    with TestClient(app) as outro:
+        token = cadastrar(outro, "Bruno", "bruno@email.com")["access_token"]
+        outro.headers["Authorization"] = f"Bearer {token}"
+        yield outro
+
+
+@pytest.fixture
 def categorias(cliente):
-    """Dicionário nome -> id das categorias padrão."""
+    """Dicionário nome -> id das categorias padrão da Ana."""
     return {c["nome"]: c["id"] for c in cliente.get("/categorias").json()}
 
 

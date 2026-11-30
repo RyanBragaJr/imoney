@@ -13,5 +13,10 @@ class Configuracoes(BaseSettings):
     database_url: str = "sqlite:///./fintrack.db"
     cors_origens: list[str] = ["http://localhost:5173"]
 
+    # Chave que assina os tokens de login. Em produção, defina FINTRACK_JWT_SEGREDO
+    # com um texto longo e aleatório (ex.: python -c "import secrets; print(secrets.token_urlsafe(48))")
+    jwt_segredo: str = "segredo-de-desenvolvimento-troque-em-producao"
+    jwt_minutos: int = 60 * 24  # o login vale por 1 dia
+
 
 config = Configuracoes()

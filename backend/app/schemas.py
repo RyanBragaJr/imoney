@@ -4,7 +4,7 @@ from datetime import date
 from decimal import Decimal
 from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict, Field, PlainSerializer
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, PlainSerializer, StringConstraints
 
 from app.models import TipoTransacao
 
@@ -70,3 +70,25 @@ class TransacaoSaida(BaseModel):
     tipo: TipoTransacao
     data: date
     categoria: CategoriaSaida
+
+
+# ----------------------------------------------------------------- usuários e login
+class UsuarioCadastro(BaseModel):
+    # Só o nome perde os espaços das pontas; na senha, espaço pode fazer parte dela
+    nome: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)] = Field(examples=["Ryan"])
+    email: EmailStr = Field(examples=["ryan@email.com"])
+    senha: str = Field(min_length=8, max_length=128, examples=["uma-senha-forte"])
+
+
+class UsuarioSaida(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    nome: str
+    email: str
+
+
+class Token(BaseModel):
+    access_token: str
+    token_type: str = "bearer"
+    usuario: UsuarioSaida
