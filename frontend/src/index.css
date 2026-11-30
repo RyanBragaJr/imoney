@@ -1,26 +1,46 @@
-/* Tema do FinTrack: azul-marinho com verde-água, as mesmas cores do perfil do Ryan */
-:root {
-  --marinho: #0b1f3a;
-  --marinho-claro: #14305a;
-  --verde-agua: #2a9d8f;
-  --verde-agua-escuro: #21867a;
-  --fundo: #f3f6fa;
-  --superficie: #ffffff;
-  --borda: #dbe3ee;
-  --texto: #1c2b40;
-  --texto-suave: #5b6b82;
-  --erro: #c0392b;
-  --erro-fundo: #fdecea;
-  --sombra: 0 10px 30px rgba(11, 31, 58, 0.08);
-  --raio: 12px;
+/* ==========================================================================
+   FinTrack: tema verde e preto, com refinamentos inspirados no design da Apple
+   (fonte do sistema, materiais translúcidos, resposta no toque e mola sem quique)
+   ========================================================================== */
 
-  font-family: "Inter", system-ui, "Segoe UI", Roboto, sans-serif;
-  font-size: 16px;
+/* Paleta inspirada no verde e preto do Spotify: pretos em camadas e um verde vivo */
+:root {
+  --fundo: #121212;
+  --superficie: #181818;
+  --superficie-2: #242424;
+  --superficie-3: #2e2e2e;
+  --borda: rgba(255, 255, 255, 0.07);
+  --borda-forte: rgba(255, 255, 255, 0.13);
+
+  --texto: #ffffff;
+  --texto-suave: #b3b3b3;
+  --texto-fraco: #7a7a7a;
+
+  --verde: #1ed760;
+  --verde-claro: #3be477;
+  --verde-suave: rgba(30, 215, 96, 0.13);
+  --verde-anel: rgba(30, 215, 96, 0.3);
+  --vermelho: #ff453a;
+  --vermelho-texto: #ff6b61;
+  --vermelho-suave: rgba(255, 69, 58, 0.12);
+
+  --raio: 16px;
+  --sombra: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 20px 50px rgba(0, 0, 0, 0.45);
+
+  /* Mola criticamente amortecida (sem quique), response 0.35 s: chega rápido e assenta suave */
+  --mola: linear(0, 0.047, 0.152, 0.277, 0.402, 0.515, 0.613, 0.695, 0.762, 0.816, 0.859, 0.892, 0.918, 0.938,
+      0.954, 0.965, 0.974, 0.981, 0.986, 0.989, 0.992, 0.994, 0.996, 0.997, 0.998, 0.998, 1);
+  --duracao-mola: 0.5s;
+
+  /* Fonte do sistema: San Francisco no Mac/iPhone, Segoe UI no Windows */
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI Variable Text", "Segoe UI", Roboto, sans-serif;
+  font-size: 100%;
   line-height: 1.5;
   color: var(--texto);
   background: var(--fundo);
-  color-scheme: light;
+  color-scheme: dark;
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 *,
@@ -35,12 +55,15 @@ body {
   background: var(--fundo);
 }
 
+/* Títulos: quanto maior a letra, mais juntas elas ficam */
 h1,
 h2,
 h3 {
   margin: 0;
-  color: var(--marinho);
-  line-height: 1.2;
+  color: var(--texto);
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: -0.022em;
 }
 
 p {
@@ -48,7 +71,7 @@ p {
 }
 
 a {
-  color: var(--verde-agua-escuro);
+  color: var(--verde);
   font-weight: 600;
   text-decoration: none;
 }
@@ -61,10 +84,11 @@ button,
 input,
 select {
   font: inherit;
+  letter-spacing: inherit;
 }
 
 :focus-visible {
-  outline: 3px solid rgba(42, 157, 143, 0.45);
+  outline: 2px solid var(--verde);
   outline-offset: 2px;
 }
 
@@ -73,23 +97,23 @@ select {
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  font-size: 1.25rem;
-  color: var(--marinho);
-  letter-spacing: -0.01em;
+  font-size: 1.2rem;
+  color: var(--texto);
+  letter-spacing: -0.02em;
 }
 
 .marca strong {
-  color: var(--verde-agua);
+  color: var(--verde);
 }
 
 .marca-icone {
-  width: 32px;
-  height: 32px;
+  width: 30px;
+  height: 30px;
   flex-shrink: 0;
 }
 
 .marca-grande {
-  font-size: 1.6rem;
+  font-size: 1.55rem;
 }
 
 .marca-grande .marca-icone {
@@ -104,23 +128,23 @@ select {
   place-items: center;
   padding: 32px 16px;
   background:
-    radial-gradient(circle at 15% 20%, rgba(42, 157, 143, 0.18), transparent 45%),
-    radial-gradient(circle at 85% 80%, rgba(20, 48, 90, 0.35), transparent 50%),
-    var(--marinho);
+    radial-gradient(70% 55% at 50% -10%, rgba(30, 215, 96, 0.22), transparent 70%),
+    linear-gradient(180deg, #1f1f1f 0%, #000 100%);
 }
 
 .cartao-auth {
   width: 100%;
-  max-width: 420px;
+  max-width: 410px;
   padding: 36px 32px;
   background: var(--superficie);
-  border-radius: 18px;
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.3);
+  border: 1px solid var(--borda);
+  border-radius: 24px;
+  box-shadow: var(--sombra);
 }
 
 .cartao-auth h1 {
   margin-top: 28px;
-  font-size: 1.6rem;
+  font-size: 1.75rem;
 }
 
 .subtitulo {
@@ -131,7 +155,7 @@ select {
 .cartao-auth form {
   display: grid;
   gap: 16px;
-  margin-top: 24px;
+  margin-top: 26px;
 }
 
 .troca-auth {
@@ -143,31 +167,60 @@ select {
 /* ---------- Campos ---------- */
 .campo {
   display: grid;
-  gap: 6px;
+  align-content: start;
+  gap: 7px;
+  min-width: 0;
 }
 
-.campo label {
-  font-size: 0.9rem;
+.campo label,
+.campo legend {
+  padding: 0;
+  font-size: 0.82rem;
   font-weight: 600;
-  color: var(--marinho);
+  letter-spacing: 0.01em;
+  color: var(--texto-suave);
 }
 
 .campo input,
 .campo select {
   width: 100%;
-  padding: 11px 14px;
+  min-width: 0;
+  height: 44px;
+  padding: 0 14px;
   border: 1px solid var(--borda);
-  border-radius: 10px;
-  background: var(--superficie);
+  border-radius: 11px;
+  background: var(--superficie-2);
   color: var(--texto);
-  transition: border-color 0.15s, box-shadow 0.15s;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s,
+    background-color 0.15s;
+}
+
+.campo input::placeholder {
+  color: var(--texto-fraco);
+}
+
+.campo input:hover,
+.campo select:hover {
+  border-color: var(--borda-forte);
 }
 
 .campo input:focus,
 .campo select:focus {
   outline: none;
-  border-color: var(--verde-agua);
-  box-shadow: 0 0 0 3px rgba(42, 157, 143, 0.2);
+  border-color: var(--verde);
+  box-shadow: 0 0 0 3px var(--verde-anel);
+}
+
+.campo input[aria-invalid="true"],
+.campo select[aria-invalid="true"] {
+  border-color: var(--vermelho);
+}
+
+.campo-erro {
+  font-size: 0.8rem;
+  color: var(--vermelho-texto);
 }
 
 .campo-senha {
@@ -182,87 +235,131 @@ select {
   position: absolute;
   top: 50%;
   right: 6px;
-  transform: translateY(-50%);
+  translate: 0 -50%;
 }
 
 .campo-dica {
   font-size: 0.8rem;
-  color: var(--texto-suave);
+  color: var(--texto-fraco);
 }
 
 .mensagem-erro {
   padding: 10px 14px;
-  border-radius: 10px;
-  background: var(--erro-fundo);
-  color: var(--erro);
+  border-radius: 11px;
+  background: var(--vermelho-suave);
+  color: var(--vermelho-texto);
   font-size: 0.92rem;
 }
 
-/* ---------- Botões ---------- */
+/* ---------- Botões: reagem no instante do toque, não só ao soltar ---------- */
 .botao-principal,
 .botao-secundario,
-.botao-texto {
+.botao-texto,
+.botao-perigo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
   border: none;
-  border-radius: 10px;
+  border-radius: 11px;
   cursor: pointer;
   font-weight: 600;
-  transition: background-color 0.15s, transform 0.1s, opacity 0.15s;
-}
-
-.botao-principal {
-  padding: 12px 18px;
-  background: var(--verde-agua);
-  color: #fff;
-}
-
-.botao-principal:hover:not(:disabled) {
-  background: var(--verde-agua-escuro);
+  white-space: nowrap;
+  transition:
+    background-color 0.15s,
+    opacity 0.15s,
+    transform 0.1s ease-out;
 }
 
 .botao-principal:active:not(:disabled),
-.botao-secundario:active:not(:disabled) {
-  transform: scale(0.98);
+.botao-secundario:active:not(:disabled),
+.botao-texto:active:not(:disabled),
+.botao-perigo:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+/* Botão principal em pílula: verde com texto preto e bem negrito */
+.botao-principal {
+  height: 46px;
+  padding: 0 24px;
+  border-radius: 999px;
+  background: var(--verde);
+  color: #000;
+  font-weight: 700;
+}
+
+.botao-principal:hover:not(:disabled) {
+  background: var(--verde-claro);
+  transform: scale(1.02);
+}
+
+/* O toque sempre vence o hover: o botão afunda no instante do clique */
+.botao-principal:hover:active:not(:disabled) {
+  transform: scale(0.97);
 }
 
 .botao-principal:disabled {
-  opacity: 0.7;
+  opacity: 0.6;
   cursor: progress;
 }
 
 .botao-secundario {
-  padding: 8px 14px;
+  height: 38px;
+  padding: 0 16px;
+  border-radius: 999px;
   background: transparent;
-  border: 1px solid var(--borda);
-  color: var(--marinho);
+  box-shadow: 0 0 0 1px var(--borda-forte) inset;
+  color: var(--texto);
 }
 
-.botao-secundario:hover {
-  background: var(--fundo);
+.botao-secundario:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.botao-secundario:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
 }
 
 .botao-texto {
   padding: 6px 10px;
   background: transparent;
-  color: var(--verde-agua-escuro);
+  color: var(--verde);
   font-size: 0.85rem;
 }
 
 .botao-texto:hover {
-  background: rgba(42, 157, 143, 0.1);
+  background: var(--verde-suave);
 }
 
-/* ---------- Área logada ---------- */
+.botao-perigo {
+  height: 38px;
+  padding: 0 12px;
+  background: transparent;
+  color: var(--vermelho-texto);
+}
+
+.botao-perigo:hover {
+  background: var(--vermelho-suave);
+}
+
+/* ---------- Área logada: topo de vidro, o conteúdo passa por baixo ---------- */
 .layout-app {
   min-height: 100vh;
 }
 
 .topo-app {
+  position: sticky;
+  top: 0;
+  z-index: 10;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  padding: 14px 24px;
-  background: var(--superficie);
+  padding: 12px 24px;
+  background: rgba(0, 0, 0, 0.72);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  backdrop-filter: saturate(180%) blur(20px);
   border-bottom: 1px solid var(--borda);
 }
 
@@ -271,27 +368,9 @@ select {
   align-items: center;
   gap: 14px;
   color: var(--texto-suave);
+  font-size: 0.92rem;
 }
 
-.conteudo-app {
-  max-width: 1100px;
-  margin: 0 auto;
-  padding: 32px 24px;
-}
-
-.cartao-vazio {
-  padding: 40px 32px;
-  background: var(--superficie);
-  border-radius: var(--raio);
-  box-shadow: var(--sombra);
-}
-
-.cartao-vazio p {
-  margin-top: 10px;
-  color: var(--texto-suave);
-}
-
-/* ---------- Menu ---------- */
 .menu-app {
   display: flex;
   gap: 4px;
@@ -300,21 +379,49 @@ select {
 }
 
 .menu-app a {
-  padding: 8px 14px;
-  border-radius: 8px;
+  padding: 7px 14px;
+  border-radius: 999px;
   color: var(--texto-suave);
   font-weight: 500;
+  transition:
+    background-color 0.15s,
+    color 0.15s;
 }
 
 .menu-app a:hover {
-  background: var(--fundo);
+  color: var(--texto);
   text-decoration: none;
 }
 
 .menu-app a.active {
-  background: rgba(42, 157, 143, 0.12);
-  color: var(--verde-agua-escuro);
+  background: var(--verde-suave);
+  color: var(--verde);
   font-weight: 600;
+}
+
+.conteudo-app {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 36px 24px 96px;
+}
+
+.cartao-vazio {
+  padding: 40px 32px;
+  background: var(--superficie);
+  border: 1px solid var(--borda);
+  border-radius: var(--raio);
+}
+
+.cartao-vazio p {
+  margin-top: 10px;
+  color: var(--texto-suave);
+}
+
+.carregando-tela {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  color: var(--texto-suave);
 }
 
 /* ---------- Páginas internas ---------- */
@@ -332,7 +439,8 @@ select {
 }
 
 .pagina-topo h1 {
-  font-size: 1.7rem;
+  font-size: 2rem;
+  letter-spacing: -0.028em;
 }
 
 /* ---------- Filtros ---------- */
@@ -343,39 +451,29 @@ select {
   gap: 12px;
   padding: 16px;
   background: var(--superficie);
+  border: 1px solid var(--borda);
   border-radius: var(--raio);
-  box-shadow: var(--sombra);
-}
-
-/* min-width: 0 deixa o campo encolher dentro da grade (o input de mês tem largura mínima própria) */
-.filtros .campo,
-.filtros input,
-.filtros select {
-  min-width: 0;
-}
-
-.filtros input,
-.filtros select {
-  height: 44px;
 }
 
 .botao-limpar {
   align-self: end;
-  padding: 11px 12px;
-  white-space: nowrap;
+  height: 44px;
+  padding: 0 12px;
 }
 
 /* ---------- Tabela ---------- */
 .cartao-tabela {
   background: var(--superficie);
+  border: 1px solid var(--borda);
   border-radius: var(--raio);
-  box-shadow: var(--sombra);
   overflow: hidden;
-  transition: opacity 0.15s;
+  transition: opacity 0.2s;
 }
 
+/* Só escurece se a resposta demorar: recargas rápidas não piscam */
 .cartao-tabela.atualizando {
-  opacity: 0.6;
+  opacity: 0.55;
+  transition-delay: 0.15s;
 }
 
 .tabela {
@@ -385,19 +483,23 @@ select {
 
 .tabela th {
   padding: 12px 16px;
-  background: #f7f9fc;
   border-bottom: 1px solid var(--borda);
-  color: var(--texto-suave);
-  font-size: 0.78rem;
+  color: var(--texto-fraco);
+  font-size: 0.72rem;
   font-weight: 600;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.06em;
   text-align: left;
   text-transform: uppercase;
 }
 
 .tabela td {
-  padding: 13px 16px;
-  border-bottom: 1px solid #edf1f6;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--borda);
+}
+
+.tabela tbody tr {
+  position: relative;
+  transition: background-color 0.12s;
 }
 
 .tabela tbody tr:last-child td {
@@ -405,7 +507,38 @@ select {
 }
 
 .tabela tbody tr:hover {
-  background: #f9fbfd;
+  background: rgba(255, 255, 255, 0.035);
+}
+
+.tabela tbody tr:active {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+/* A linha toda abre a edição: o botão da descrição "se estica" por cima dela */
+.linha-editar {
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font-weight: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.linha-editar::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.linha-editar:focus-visible {
+  outline: none;
+}
+
+.linha-editar:focus-visible::after {
+  outline: 2px solid var(--verde);
+  outline-offset: -2px;
+  border-radius: 10px;
 }
 
 .coluna-data {
@@ -416,7 +549,6 @@ select {
 
 .coluna-descricao {
   font-weight: 500;
-  color: var(--marinho);
 }
 
 .coluna-valor {
@@ -427,11 +559,11 @@ select {
 }
 
 .valor-receita {
-  color: #1e8a5a;
+  color: var(--verde);
 }
 
 .valor-despesa {
-  color: var(--erro);
+  color: var(--vermelho-texto);
 }
 
 .etiqueta-categoria {
@@ -440,14 +572,15 @@ select {
   gap: 8px;
   padding: 3px 10px;
   border-radius: 999px;
-  background: var(--fundo);
-  font-size: 0.88rem;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--texto-suave);
+  font-size: 0.85rem;
   white-space: nowrap;
 }
 
 .bolinha {
-  width: 9px;
-  height: 9px;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
   flex-shrink: 0;
 }
@@ -456,7 +589,7 @@ select {
   display: grid;
   justify-items: center;
   gap: 14px;
-  padding: 48px 16px;
+  padding: 56px 16px;
   color: var(--texto-suave);
   text-align: center;
 }
@@ -469,7 +602,8 @@ select {
   gap: 12px;
   flex-wrap: wrap;
   color: var(--texto-suave);
-  font-size: 0.92rem;
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
 }
 
 .paginacao-botoes {
@@ -478,18 +612,250 @@ select {
   gap: 10px;
 }
 
-.botao-secundario:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
+/* ---------- Folha (janela) de transação ----------
+   Usa o <dialog> nativo: ele cuida do foco, do Esc e da camada escura.
+   Entra e sai pelo mesmo caminho, com a mesma mola. */
+.folha {
+  width: min(460px, calc(100% - 32px));
+  max-height: calc(100dvh - 48px);
+  margin: auto;
+  padding: 0;
+  border: 1px solid var(--borda-forte);
+  border-radius: 22px;
+  background: var(--superficie);
+  color: var(--texto);
+  box-shadow: 0 40px 100px rgba(0, 0, 0, 0.7);
+  opacity: 0;
+  transform: translateY(14px) scale(0.97);
+  transition:
+    opacity 0.22s ease-out,
+    transform var(--duracao-mola) var(--mola),
+    overlay var(--duracao-mola) allow-discrete,
+    display var(--duracao-mola) allow-discrete;
 }
 
-.carregando-tela {
-  min-height: 100vh;
+.folha[open] {
+  opacity: 1;
+  transform: none;
+}
+
+@starting-style {
+  .folha[open] {
+    opacity: 0;
+    transform: translateY(14px) scale(0.97);
+  }
+}
+
+/* Escurece e desfoca o fundo: a atenção vai toda para a folha */
+.folha::backdrop {
+  background: rgba(0, 0, 0, 0);
+  -webkit-backdrop-filter: blur(0);
+  backdrop-filter: blur(0);
+  transition:
+    background-color 0.3s,
+    backdrop-filter 0.3s,
+    overlay 0.3s allow-discrete,
+    display 0.3s allow-discrete;
+}
+
+.folha[open]::backdrop {
+  background: rgba(0, 0, 0, 0.6);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+
+@starting-style {
+  .folha[open]::backdrop {
+    background: rgba(0, 0, 0, 0);
+    backdrop-filter: blur(0);
+  }
+}
+
+.folha-conteudo {
+  display: grid;
+  gap: 18px;
+  padding: 22px 24px 24px;
+}
+
+.folha-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.folha-topo h2 {
+  font-size: 1.3rem;
+  letter-spacing: -0.018em;
+}
+
+.botao-fechar {
   display: grid;
   place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08);
   color: var(--texto-suave);
+  cursor: pointer;
+  transition:
+    background-color 0.15s,
+    transform 0.1s ease-out;
 }
 
+.botao-fechar:hover {
+  background: rgba(255, 255, 255, 0.14);
+  color: var(--texto);
+}
+
+.botao-fechar:active {
+  transform: scale(0.92);
+}
+
+.folha-linha {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.folha-rodape {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.folha-rodape .espaco {
+  flex: 1;
+}
+
+/* Campo de valor com "R$" fixo à esquerda */
+.campo-valor {
+  position: relative;
+}
+
+.campo-valor span {
+  position: absolute;
+  top: 50%;
+  left: 14px;
+  translate: 0 -50%;
+  color: var(--texto-fraco);
+  pointer-events: none;
+}
+
+.campo-valor input {
+  padding-left: 40px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Controle segmentado Despesa | Receita: a pílula desliza com a mola */
+.segmentado {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin: 0;
+  padding: 3px;
+  border: 1px solid var(--borda);
+  border-radius: 12px;
+  background: var(--superficie-2);
+}
+
+.segmentado legend {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.segmentado::before {
+  content: "";
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: 3px;
+  width: calc(50% - 3px);
+  border-radius: 9px;
+  background: var(--superficie-3);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.06) inset,
+    0 2px 8px rgba(0, 0, 0, 0.4);
+  transition: transform var(--duracao-mola) var(--mola);
+}
+
+.segmentado:has(input[value="receita"]:checked)::before {
+  transform: translateX(100%);
+}
+
+.segmentado label {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  height: 36px;
+  color: var(--texto-suave);
+  font-weight: 600;
+  cursor: pointer;
+  transition: color 0.2s;
+}
+
+.segmentado input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.segmentado label:has(input[value="despesa"]:checked) {
+  color: var(--vermelho-texto);
+}
+
+.segmentado label:has(input[value="receita"]:checked) {
+  color: var(--verde);
+}
+
+.segmentado label:has(input:focus-visible) {
+  outline: 2px solid var(--verde);
+  outline-offset: -2px;
+  border-radius: 9px;
+}
+
+/* ---------- Aviso (toast) com material translúcido ---------- */
+.aviso {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  max-width: calc(100% - 32px);
+  padding: 10px 10px 10px 18px;
+  border: 1px solid var(--borda-forte);
+  border-radius: 14px;
+  background: rgba(30, 30, 33, 0.78);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  backdrop-filter: saturate(180%) blur(20px);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
+  color: var(--texto);
+  font-weight: 500;
+  translate: -50% 0;
+  animation: aviso-entra var(--duracao-mola) var(--mola);
+}
+
+.aviso-sem-acao {
+  padding-right: 18px;
+}
+
+@keyframes aviso-entra {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.98);
+  }
+}
+
+/* ---------- Telas menores ---------- */
 @media (max-width: 860px) {
   .filtros {
     grid-template-columns: 1fr 1fr;
@@ -500,10 +866,15 @@ select {
   }
 }
 
-/* No celular a tabela vira uma lista de cartões */
+/* No celular a tabela vira uma lista e a folha sobe de baixo */
 @media (max-width: 640px) {
   .topo-app {
     flex-wrap: wrap;
+    padding: 10px 16px;
+  }
+
+  .topo-usuario span {
+    display: none;
   }
 
   .menu-app {
@@ -517,6 +888,14 @@ select {
     text-align: center;
   }
 
+  .conteudo-app {
+    padding: 24px 16px 96px;
+  }
+
+  .pagina-topo h1 {
+    font-size: 1.7rem;
+  }
+
   .tabela thead {
     display: none;
   }
@@ -526,7 +905,11 @@ select {
     grid-template-columns: 1fr auto;
     gap: 6px 12px;
     padding: 14px 16px;
-    border-bottom: 1px solid #edf1f6;
+    border-bottom: 1px solid var(--borda);
+  }
+
+  .tabela tbody tr:last-child {
+    border-bottom: none;
   }
 
   .tabela td {
@@ -548,28 +931,86 @@ select {
     width: auto;
     font-size: 0.85rem;
   }
+
+  .folha {
+    width: 100%;
+    max-width: none;
+    max-height: calc(100dvh - 40px);
+    margin: auto 0 0;
+    border-radius: 22px 22px 0 0;
+    border-bottom: none;
+    transform: translateY(100%);
+  }
+
+  @starting-style {
+    .folha[open] {
+      transform: translateY(100%);
+    }
+  }
+
+  .folha-conteudo {
+    padding-bottom: calc(24px + env(safe-area-inset-bottom));
+  }
+
+  .aviso {
+    bottom: calc(16px + env(safe-area-inset-bottom));
+  }
 }
 
 @media (max-width: 520px) {
   .cartao-auth {
     padding: 28px 20px;
   }
+}
 
-  .topo-app {
-    padding: 12px 16px;
+/* ---------- Acessibilidade ---------- */
+
+/* Menos movimento: troca deslizes e molas por um esmaecer curto */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
   }
 
-  .topo-usuario span {
-    display: none;
+  .folha,
+  .folha[open] {
+    transform: none;
+    transition:
+      opacity 0.2s ease,
+      overlay 0.2s allow-discrete,
+      display 0.2s allow-discrete !important;
   }
 
-  .conteudo-app {
-    padding: 24px 16px;
+  @starting-style {
+    .folha[open] {
+      transform: none;
+    }
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  * {
-    transition: none !important;
+/* Menos transparência: vidro vira superfície sólida */
+@media (prefers-reduced-transparency: reduce) {
+  .topo-app,
+  .aviso {
+    background: var(--superficie-2);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  .folha[open]::backdrop {
+    background: rgba(0, 0, 0, 0.85);
+    backdrop-filter: none;
+  }
+}
+
+/* Mais contraste: bordas bem marcadas */
+@media (prefers-contrast: more) {
+  :root {
+    --borda: rgba(255, 255, 255, 0.35);
+    --borda-forte: rgba(255, 255, 255, 0.55);
+    --texto-suave: #d1d1d6;
+    --texto-fraco: #a1a1a6;
   }
 }

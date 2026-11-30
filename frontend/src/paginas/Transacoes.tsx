@@ -1,8 +1,10 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
-import { ErroApi, requisitarLista } from "../api/cliente";
+import { ErroApi, requisitar, requisitarLista } from "../api/cliente";
 import type { Pagina, TipoTransacao, Transacao } from "../api/tipos";
 import { useCategorias } from "../api/useCategorias";
+import { Aviso, type DadosAviso } from "../componentes/Aviso";
+import { FolhaTransacao } from "../componentes/FolhaTransacao";
 import { formatarData, formatarDinheiro, intervaloDoMes } from "../utils/formatar";
 
 const POR_PAGINA = 20;
@@ -40,10 +42,71 @@ export function Transacoes() {
   const [pagina, setPagina] = useState(0);
   const [resultado, setResultado] = useState<Pagina<Transacao> | null>(null);
   const [erro, setErro] = useState("");
+  // Sobe depois de criar, editar ou excluir, para a lista buscar os dados de novo
+  const [versao, setVersao] = useState(0);
   // Guarda qual consulta já respondeu: se for diferente da atual, ainda está carregando
   const [consultaRespondida, setConsultaRespondida] = useState<string | null>(null);
   const consulta = montarConsulta(filtros, pagina);
-  const carregando = consultaRespondida !== consulta;
+  const chaveDaConsulta = `${consulta}#${versao}`;
+  const carregando = consultaRespondida !== chaveDaConsulta;
+
+  // A folha é recriada a cada abertura (chave nova), para começar sempre limpa
+  const [folha, setFolha] = useState<{ aberta: boolean; transacao: Transacao | null; chave: number }>({
+    aberta: false,
+    transacao: null,
+    chave: 0,
+  });
+  const [aviso, setAviso] = useState<DadosAviso | null>(null);
+
+  const recarregar = () => setVersao((v) => v + 1);
+  const mostrarAviso = (mensagem: string, acao?: DadosAviso["acao"]) =>
+    setAviso({ id: Date.now(), mensagem, acao });
+  const esconderAviso = useCallback(() => setAviso(null), []);
+
+  function abrirFolha(transacao: Transacao | null) {
+    setFolha((atual) => ({ aberta: true, transacao, chave: atual.chave + 1 }));
+  }
+
+  function fecharFolha() {
+    setFolha((atual) => ({ ...atual, aberta: false }));
+  }
+
+  function aoSalvar(mensagem: string) {
+    fecharFolha();
+    recarregar();
+    mostrarAviso(mensagem);
+  }
+
+  // Em vez de perguntar "tem certeza?", exclui na hora e oferece "Desfazer"
+  async function excluir(transacao: Transacao) {
+    fecharFolha();
+    try {
+      await requisitar(`/transacoes/${transacao.id}`, { method: "DELETE" });
+      // Se era a última da página, volta uma página
+      if (resultado?.itens.length === 1 && pagina > 0) setPagina((p) => p - 1);
+      recarregar();
+      mostrarAviso("Transação excluída", { rotulo: "Desfazer", executar: () => void restaurar(transacao) });
+    } catch (falha) {
+      mostrarAviso(falha instanceof ErroApi ? falha.message : "Não foi possível excluir.");
+    }
+  }
+
+  async function restaurar(transacao: Transacao) {
+    try {
+      const dados = {
+        descricao: transacao.descricao,
+        valor: transacao.valor,
+        tipo: transacao.tipo,
+        data: transacao.data,
+        categoria_id: transacao.categoria.id,
+      };
+      await requisitar("/transacoes", { method: "POST", body: JSON.stringify(dados) });
+      recarregar();
+      mostrarAviso("Transação restaurada");
+    } catch (falha) {
+      mostrarAviso(falha instanceof ErroApi ? falha.message : "Não foi possível restaurar.");
+    }
+  }
 
   function mudarFiltros(mudanca: Partial<Filtros>) {
     setFiltros((atuais) => ({ ...atuais, ...mudanca }));
@@ -73,12 +136,12 @@ export function Transacoes() {
         if (ativo) setErro(falha instanceof ErroApi ? falha.message : "Não foi possível carregar as transações.");
       })
       .finally(() => {
-        if (ativo) setConsultaRespondida(consulta);
+        if (ativo) setConsultaRespondida(chaveDaConsulta);
       });
     return () => {
       ativo = false;
     };
-  }, [consulta]);
+  }, [consulta, chaveDaConsulta]);
 
   // Com um tipo escolhido, o filtro de categoria mostra só as categorias daquele tipo
   const categoriasDoFiltro = filtros.tipo ? categorias.filter((c) => c.tipo === filtros.tipo) : categorias;
@@ -102,6 +165,12 @@ export function Transacoes() {
           <h1>Transações</h1>
           <p className="subtitulo">Todas as suas receitas e despesas, da mais recente para a mais antiga.</p>
         </div>
+        <button type="button" className="botao-principal" onClick={() => abrirFolha(null)}>
+          <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
+            <path d="M7 1v12M1 7h12" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
+          </svg>
+          Nova transação
+        </button>
       </header>
 
       <div className="filtros" role="search">
@@ -182,7 +251,16 @@ export function Transacoes() {
               {resultado.itens.map((transacao) => (
                 <tr key={transacao.id}>
                   <td className="coluna-data">{formatarData(transacao.data)}</td>
-                  <td className="coluna-descricao">{transacao.descricao}</td>
+                  <td className="coluna-descricao">
+                    <button
+                      type="button"
+                      className="linha-editar"
+                      onClick={() => abrirFolha(transacao)}
+                      aria-label={`Editar ${transacao.descricao}`}
+                    >
+                      {transacao.descricao}
+                    </button>
+                  </td>
                   <td>
                     <span className="etiqueta-categoria">
                       <span className="bolinha" style={{ background: transacao.categoria.cor }} aria-hidden="true" />
@@ -202,9 +280,13 @@ export function Transacoes() {
           !erro && (
             <div className="estado-vazio">
               <p>{temFiltro ? "Nenhuma transação com esses filtros." : "Você ainda não tem transações."}</p>
-              {temFiltro && (
+              {temFiltro ? (
                 <button type="button" className="botao-secundario" onClick={limparFiltros}>
                   Limpar filtros
+                </button>
+              ) : (
+                <button type="button" className="botao-principal" onClick={() => abrirFolha(null)}>
+                  Adicionar a primeira
                 </button>
               )}
             </div>
@@ -241,6 +323,18 @@ export function Transacoes() {
           </div>
         </nav>
       )}
+
+      <FolhaTransacao
+        key={folha.chave}
+        aberta={folha.aberta}
+        transacao={folha.transacao}
+        categorias={categorias}
+        aoFechar={fecharFolha}
+        aoSalvar={aoSalvar}
+        aoExcluir={excluir}
+      />
+
+      {aviso && <Aviso key={aviso.id} aviso={aviso} aoSumir={esconderAviso} />}
     </section>
   );
 }
