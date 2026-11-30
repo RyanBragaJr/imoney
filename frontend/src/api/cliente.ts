@@ -1,4 +1,5 @@
-// Comunicação com a API do FinTrack. Todas as telas usam a função `requisitar`.
+// Comunicação com a API do FinTrack. Todas as telas usam `requisitar` ou `requisitarLista`.
+import type { Pagina } from "./tipos";
 
 const URL_API = import.meta.env.VITE_API_URL ?? "http://localhost:8000";
 const CHAVE_TOKEN = "fintrack:token";
@@ -61,6 +62,19 @@ function mensagemDeErro(corpo: unknown, status: number): string {
 }
 
 export async function requisitar<T>(caminho: string, opcoes: RequestInit = {}): Promise<T> {
+  const { corpo } = await enviar(caminho, opcoes);
+  return corpo as T;
+}
+
+/** Para listas paginadas: devolve os itens e o total informado pela API. */
+export async function requisitarLista<T>(caminho: string): Promise<Pagina<T>> {
+  const { corpo, resposta } = await enviar(caminho, {});
+  const itens = corpo as T[];
+  const total = Number(resposta.headers.get("X-Total-Count") ?? itens.length);
+  return { itens, total };
+}
+
+async function enviar(caminho: string, opcoes: RequestInit): Promise<{ corpo: unknown; resposta: Response }> {
   const token = armazenamento.lerToken();
   const cabecalhos = new Headers(opcoes.headers);
   if (token) cabecalhos.set("Authorization", `Bearer ${token}`);
@@ -78,8 +92,8 @@ export async function requisitar<T>(caminho: string, opcoes: RequestInit = {}): 
     window.dispatchEvent(new Event("fintrack:sessao-expirada"));
   }
 
-  if (resposta.status === 204) return undefined as T;
+  if (resposta.status === 204) return { corpo: undefined, resposta };
   const corpo: unknown = await resposta.json().catch(() => null);
   if (!resposta.ok) throw new ErroApi(resposta.status, mensagemDeErro(corpo, resposta.status));
-  return corpo as T;
+  return { corpo, resposta };
 }

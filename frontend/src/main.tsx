@@ -3,7 +3,7 @@ import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router";
 
 import App from "./App";
-import { ProvedorAuth } from "./auth/ContextoAuth";
+import { ProvedorAuth } from "./auth/ProvedorAuth";
 import "./index.css";
 
 createRoot(document.getElementById("root")!).render(

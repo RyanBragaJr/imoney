@@ -291,11 +291,263 @@ select {
   color: var(--texto-suave);
 }
 
+/* ---------- Menu ---------- */
+.menu-app {
+  display: flex;
+  gap: 4px;
+  margin-right: auto;
+  margin-left: 24px;
+}
+
+.menu-app a {
+  padding: 8px 14px;
+  border-radius: 8px;
+  color: var(--texto-suave);
+  font-weight: 500;
+}
+
+.menu-app a:hover {
+  background: var(--fundo);
+  text-decoration: none;
+}
+
+.menu-app a.active {
+  background: rgba(42, 157, 143, 0.12);
+  color: var(--verde-agua-escuro);
+  font-weight: 600;
+}
+
+/* ---------- Páginas internas ---------- */
+.pagina {
+  display: grid;
+  gap: 20px;
+}
+
+.pagina-topo {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.pagina-topo h1 {
+  font-size: 1.7rem;
+}
+
+/* ---------- Filtros ---------- */
+.filtros {
+  display: grid;
+  grid-template-columns: minmax(200px, 2fr) repeat(3, minmax(140px, 1fr)) auto;
+  align-items: end;
+  gap: 12px;
+  padding: 16px;
+  background: var(--superficie);
+  border-radius: var(--raio);
+  box-shadow: var(--sombra);
+}
+
+/* min-width: 0 deixa o campo encolher dentro da grade (o input de mês tem largura mínima própria) */
+.filtros .campo,
+.filtros input,
+.filtros select {
+  min-width: 0;
+}
+
+.filtros input,
+.filtros select {
+  height: 44px;
+}
+
+.botao-limpar {
+  align-self: end;
+  padding: 11px 12px;
+  white-space: nowrap;
+}
+
+/* ---------- Tabela ---------- */
+.cartao-tabela {
+  background: var(--superficie);
+  border-radius: var(--raio);
+  box-shadow: var(--sombra);
+  overflow: hidden;
+  transition: opacity 0.15s;
+}
+
+.cartao-tabela.atualizando {
+  opacity: 0.6;
+}
+
+.tabela {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.tabela th {
+  padding: 12px 16px;
+  background: #f7f9fc;
+  border-bottom: 1px solid var(--borda);
+  color: var(--texto-suave);
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-align: left;
+  text-transform: uppercase;
+}
+
+.tabela td {
+  padding: 13px 16px;
+  border-bottom: 1px solid #edf1f6;
+}
+
+.tabela tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.tabela tbody tr:hover {
+  background: #f9fbfd;
+}
+
+.coluna-data {
+  width: 120px;
+  color: var(--texto-suave);
+  font-variant-numeric: tabular-nums;
+}
+
+.coluna-descricao {
+  font-weight: 500;
+  color: var(--marinho);
+}
+
+.coluna-valor {
+  text-align: right !important;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.valor-receita {
+  color: #1e8a5a;
+}
+
+.valor-despesa {
+  color: var(--erro);
+}
+
+.etiqueta-categoria {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--fundo);
+  font-size: 0.88rem;
+  white-space: nowrap;
+}
+
+.bolinha {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.estado-vazio {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  padding: 48px 16px;
+  color: var(--texto-suave);
+  text-align: center;
+}
+
+/* ---------- Paginação ---------- */
+.paginacao {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  color: var(--texto-suave);
+  font-size: 0.92rem;
+}
+
+.paginacao-botoes {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.botao-secundario:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
 .carregando-tela {
   min-height: 100vh;
   display: grid;
   place-items: center;
   color: var(--texto-suave);
+}
+
+@media (max-width: 860px) {
+  .filtros {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .campo-busca {
+    grid-column: 1 / -1;
+  }
+}
+
+/* No celular a tabela vira uma lista de cartões */
+@media (max-width: 640px) {
+  .topo-app {
+    flex-wrap: wrap;
+  }
+
+  .menu-app {
+    order: 3;
+    width: 100%;
+    margin: 0;
+  }
+
+  .menu-app a {
+    flex: 1;
+    text-align: center;
+  }
+
+  .tabela thead {
+    display: none;
+  }
+
+  .tabela tr {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 6px 12px;
+    padding: 14px 16px;
+    border-bottom: 1px solid #edf1f6;
+  }
+
+  .tabela td {
+    padding: 0;
+    border: none;
+  }
+
+  .tabela .coluna-descricao {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .tabela .coluna-valor {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .tabela .coluna-data {
+    width: auto;
+    font-size: 0.85rem;
+  }
 }
 
 @media (max-width: 520px) {

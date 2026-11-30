@@ -1,18 +1,8 @@
-import { createContext, useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 
 import { armazenamento, requisitar } from "../api/cliente";
 import type { RespostaToken, Usuario } from "../api/tipos";
-
-export type EstadoAuth = {
-  usuario: Usuario | null;
-  /** true enquanto confere, ao abrir o app, se o login salvo ainda vale */
-  carregando: boolean;
-  entrar: (email: string, senha: string) => Promise<void>;
-  cadastrar: (nome: string, email: string, senha: string) => Promise<void>;
-  sair: () => void;
-};
-
-export const ContextoAuth = createContext<EstadoAuth | null>(null);
+import { ContextoAuth } from "./contexto";
 
 export function ProvedorAuth({ children }: { children: ReactNode }) {
   const [usuario, setUsuario] = useState<Usuario | null>(null);

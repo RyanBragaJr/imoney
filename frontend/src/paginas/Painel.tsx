@@ -1,29 +1,19 @@
-import { useAuth } from "../auth/useAuth";
-import { Marca } from "../componentes/Marca";
+import { Link } from "react-router";
 
-/** Tela principal depois do login. Transações e gráficos entram nas próximas partes. */
+import { useAuth } from "../auth/useAuth";
+
+/** Visão geral. Os cards e gráficos do dashboard entram na parte 6. */
 export function Painel() {
-  const { usuario, sair } = useAuth();
+  const { usuario } = useAuth();
   const primeiroNome = usuario?.nome.split(" ")[0] ?? "";
 
   return (
-    <div className="layout-app">
-      <header className="topo-app">
-        <Marca />
-        <div className="topo-usuario">
-          <span>Olá, {primeiroNome}</span>
-          <button type="button" className="botao-secundario" onClick={sair}>
-            Sair
-          </button>
-        </div>
-      </header>
-
-      <main className="conteudo-app">
-        <section className="cartao-vazio">
-          <h1>Tudo pronto, {primeiroNome}!</h1>
-          <p>Sua conta já foi criada com 10 categorias. Em breve, aqui vão aparecer suas transações e o dashboard.</p>
-        </section>
-      </main>
-    </div>
+    <section className="cartao-vazio">
+      <h1>Tudo pronto, {primeiroNome}!</h1>
+      <p>
+        Sua conta já vem com 10 categorias. Comece pelas <Link to="/transacoes">transações</Link>; o
+        dashboard com gráficos chega em breve.
+      </p>
+    </section>
   );
 }

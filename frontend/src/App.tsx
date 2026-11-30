@@ -1,9 +1,11 @@
 import { Navigate, Route, Routes } from "react-router";
 
+import { LayoutApp } from "./componentes/LayoutApp";
 import { RotaProtegida } from "./componentes/RotaProtegida";
 import { Cadastro } from "./paginas/Cadastro";
 import { Entrar } from "./paginas/Entrar";
 import { Painel } from "./paginas/Painel";
+import { Transacoes } from "./paginas/Transacoes";
 
 export default function App() {
   return (
@@ -11,13 +13,15 @@ export default function App() {
       <Route path="/entrar" element={<Entrar />} />
       <Route path="/cadastro" element={<Cadastro />} />
       <Route
-        path="/"
         element={
           <RotaProtegida>
-            <Painel />
+            <LayoutApp />
           </RotaProtegida>
         }
-      />
+      >
+        <Route index element={<Painel />} />
+        <Route path="transacoes" element={<Transacoes />} />
+      </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );
