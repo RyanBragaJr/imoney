@@ -11,5 +11,6 @@ wheels/
 
 # Banco SQLite local e configurações com senhas
 *.db
+*.db.bak
 .env
 .pytest_cache/

@@ -7,7 +7,7 @@ from sqlalchemy import select
 from app.dependencias import Sessao, UsuarioAtual
 from app.models import Usuario
 from app.schemas import Token, UsuarioCadastro, UsuarioSaida
-from app.seed import criar_categorias_padrao
+from app.seed import criar_categorias_padrao, criar_conta_padrao
 from app.seguranca import criar_token, gerar_hash, senha_confere
 
 router = APIRouter(prefix="/auth", tags=["Login"])
@@ -27,6 +27,7 @@ def cadastrar(dados: UsuarioCadastro, sessao: Sessao):
     usuario = Usuario(nome=dados.nome, email=email, senha_hash=gerar_hash(dados.senha))
     sessao.add(usuario)
     criar_categorias_padrao(sessao, usuario)
+    criar_conta_padrao(sessao, usuario)
     sessao.commit()
     return token_para(usuario)
 

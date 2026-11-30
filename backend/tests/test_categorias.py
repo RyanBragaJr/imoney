@@ -17,7 +17,7 @@ def test_filtra_categorias_por_tipo(cliente):
 def test_cria_categoria(cliente):
     resposta = cliente.post("/categorias", json={"nome": "  Pets  ", "tipo": "despesa", "cor": "#123abc"})
     assert resposta.status_code == 201
-    assert resposta.json() | {"id": 0} == {"id": 0, "nome": "Pets", "tipo": "despesa", "cor": "#123abc"}
+    assert resposta.json() | {"id": 0} == {"id": 0, "nome": "Pets", "tipo": "despesa", "cor": "#123abc", "icone": "etiqueta"}
 
 
 def test_nao_deixa_categoria_repetida_no_mesmo_tipo(cliente):

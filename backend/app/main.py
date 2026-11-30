@@ -5,7 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import config
 from app.database import engine
-from app.routers import auth, categorias, dashboard, transacoes
+from app.routers import auth, cartoes, categorias, contas, dashboard, metas, transacoes
 from app.seed import inicializar_banco
 
 
@@ -18,8 +18,11 @@ async def ciclo_de_vida(_app: FastAPI):
 
 app = FastAPI(
     title="IMoney API",
-    description="API do IMoney, um controle financeiro pessoal: receitas, despesas, categorias e dashboard.",
-    version="0.1.0",
+    description=(
+        "API do IMoney, um controle financeiro pessoal: receitas, despesas, categorias, contas, "
+        "cartões de crédito com fatura, metas de gasto e dashboard."
+    ),
+    version="0.2.0",
     lifespan=ciclo_de_vida,
 )
 
@@ -34,7 +37,10 @@ app.add_middleware(
 
 app.include_router(auth.router)
 app.include_router(categorias.router)
+app.include_router(contas.router)
+app.include_router(cartoes.router)
 app.include_router(transacoes.router)
+app.include_router(metas.router)
 app.include_router(dashboard.router)
 
 

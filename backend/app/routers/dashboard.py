@@ -9,6 +9,7 @@ from fastapi import APIRouter, Query
 from sqlalchemy import case, extract, func, select
 
 from app.dependencias import Sessao, UsuarioAtual
+from app.financas import saldos_das_contas
 from app.models import Categoria, TipoTransacao, Transacao
 from app.schemas import Resumo, TotalDoMes, TotalPorCategoria
 
@@ -52,7 +53,11 @@ soma_despesas = func.coalesce(func.sum(case((Transacao.tipo == TipoTransacao.DES
 
 @router.get("/resumo", response_model=Resumo)
 def resumo(sessao: Sessao, usuario: UsuarioAtual, mes: ParametroMes = None):
-    """Receitas, despesas e saldo de um mês, mais o saldo acumulado de todos os tempos."""
+    """Receitas, despesas e saldo de um mês, mais o saldo geral (a soma de todas as contas).
+
+    As compras no cartão contam como despesa no dia da compra; o saldo das contas só cai
+    quando a fatura é paga.
+    """
     ano, numero = ano_e_mes(mes)
     inicio, fim = limites_do_mes(ano, numero)
 
@@ -61,9 +66,6 @@ def resumo(sessao: Sessao, usuario: UsuarioAtual, mes: ParametroMes = None):
             Transacao.usuario_id == usuario.id, Transacao.data.between(inicio, fim)
         )
     ).one()
-    total_receitas, total_despesas = sessao.execute(
-        select(soma_receitas, soma_despesas).where(Transacao.usuario_id == usuario.id)
-    ).one()
 
     return Resumo(
         mes=f"{ano:04d}-{numero:02d}",
@@ -71,7 +73,7 @@ def resumo(sessao: Sessao, usuario: UsuarioAtual, mes: ParametroMes = None):
         despesas=dinheiro(despesas),
         saldo=dinheiro(receitas) - dinheiro(despesas),
         quantidade_transacoes=quantidade,
-        saldo_acumulado=dinheiro(total_receitas) - dinheiro(total_despesas),
+        saldo_acumulado=sum(saldos_das_contas(sessao, usuario.id).values(), ZERO),
     )
 
 
