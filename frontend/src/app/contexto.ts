@@ -1,0 +1,25 @@
+import { createContext } from "react";
+
+import type { TipoTransacao, Transacao } from "../api/tipos";
+
+/** O que abrir na folha de transação: uma existente (editar) ou uma nova já com tipo/cartão escolhidos. */
+export type PedidoFolha = {
+  transacao?: Transacao;
+  tipo?: TipoTransacao;
+  cartaoId?: number;
+};
+
+export type AcaoAviso = { rotulo: string; executar: () => void };
+
+export type EstadoApp = {
+  /** Sobe a cada criação, edição ou exclusão: as telas usam para buscar os dados de novo. */
+  versao: number;
+  avisarMudanca: () => void;
+  abrirTransacao: (pedido?: PedidoFolha) => void;
+  mostrarAviso: (mensagem: string, acao?: AcaoAviso) => void;
+  /** O "olhinho": quando ligado, os valores aparecem tapados. */
+  oculto: boolean;
+  alternarOculto: () => void;
+};
+
+export const ContextoApp = createContext<EstadoApp | null>(null);

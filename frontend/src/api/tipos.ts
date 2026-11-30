@@ -19,6 +19,66 @@ export type Categoria = {
   nome: string;
   tipo: TipoTransacao;
   cor: string;
+  /** Nome do ícone ("talher", "casa"...), desenhado pelo componente Icone */
+  icone: string;
+};
+
+export type TipoConta = "corrente" | "poupanca" | "carteira" | "investimento";
+
+export type ContaResumo = {
+  id: number;
+  nome: string;
+  tipo: TipoConta;
+  cor: string;
+};
+
+export type Conta = ContaResumo & {
+  saldo_inicial: number;
+  /** Até hoje */
+  saldo_atual: number;
+  /** Contando o que já foi lançado para os próximos dias */
+  saldo_previsto: number;
+};
+
+export type StatusFatura = "aberta" | "fechada" | "vencida" | "paga" | "sem_gastos";
+
+export type Fatura = {
+  /** Mês do vencimento, AAAA-MM */
+  mes: string;
+  inicio: string;
+  fechamento: string;
+  vencimento: string;
+  total: number;
+  pago: number;
+  restante: number;
+  status: StatusFatura;
+};
+
+export type CartaoResumo = {
+  id: number;
+  nome: string;
+  cor: string;
+};
+
+export type Cartao = CartaoResumo & {
+  limite: number;
+  dia_fechamento: number;
+  dia_vencimento: number;
+  fatura_atual: Fatura;
+  /** A anterior, se já fechou e ainda falta pagar */
+  fatura_fechada: Fatura | null;
+  limite_usado: number;
+  disponivel: number;
+};
+
+export type Meta = {
+  id: number;
+  categoria: Categoria;
+  limite_mensal: number;
+  gasto: number;
+  /** Negativo quando passou do limite */
+  restante: number;
+  percentual: number;
 };
 
 export type Transacao = {
@@ -29,7 +89,11 @@ export type Transacao = {
   /** Data no formato AAAA-MM-DD */
   data: string;
   categoria: Categoria;
+  conta: ContaResumo | null;
+  cartao: CartaoResumo | null;
 };
+
+export type FaturaDetalhe = Fatura & { transacoes: Transacao[] };
 
 // ---------- Dashboard ----------
 
@@ -48,6 +112,7 @@ export type TotalPorCategoria = {
   categoria_id: number;
   nome: string;
   cor: string;
+  icone: string;
   total: number;
   /** Fatia do total do mês, de 0 a 100 */
   percentual: number;

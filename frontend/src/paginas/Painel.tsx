@@ -1,125 +1,109 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Link } from "react-router";
 
-import { ErroApi, requisitar, requisitarLista } from "../api/cliente";
-import type { Resumo, TotalDoMes, TotalPorCategoria, Transacao } from "../api/tipos";
-import { CartoesResumo } from "../componentes/painel/CartoesResumo";
-import { GraficoCategorias } from "../componentes/painel/GraficoCategorias";
-import { GraficoEvolucao } from "../componentes/painel/GraficoEvolucao";
+import type { Cartao, Conta, Meta, Resumo, TotalDoMes, TotalPorCategoria, Transacao } from "../api/tipos";
+import { useApi } from "../api/useApi";
+import { useAuth } from "../auth/useAuth";
+import {
+  BlocoCartoes,
+  BlocoCategorias,
+  BlocoContas,
+  BlocoFluxo,
+  BlocoMetas,
+  BlocoSaldo,
+  BlocoUltimas,
+  Estatisticas,
+} from "../componentes/painel/Blocos";
 import { SeletorMes } from "../componentes/painel/SeletorMes";
-import { UltimasTransacoes } from "../componentes/painel/UltimasTransacoes";
 import { intervaloDoMes, mesAtual } from "../utils/formatar";
 
-type DadosDoPainel = {
-  resumo: Resumo;
-  categorias: TotalPorCategoria[];
-  evolucao: TotalDoMes[];
-  ultimas: Transacao[];
-  totalDoMes: number;
-};
-
-async function carregarPainel(mes: string): Promise<DadosDoPainel> {
-  const { inicio, fim } = intervaloDoMes(mes);
-  // As quatro consultas são independentes: vão juntas, em paralelo
-  const [resumo, categorias, evolucao, ultimas] = await Promise.all([
-    requisitar<Resumo>(`/dashboard/resumo?mes=${mes}`),
-    requisitar<TotalPorCategoria[]>(`/dashboard/por-categoria?mes=${mes}&tipo=despesa`),
-    requisitar<TotalDoMes[]>(`/dashboard/evolucao?meses=6&ate=${mes}`),
-    requisitarLista<Transacao>(`/transacoes?inicio=${inicio}&fim=${fim}&limite=5`),
-  ]);
-  return { resumo, categorias, evolucao, ultimas: ultimas.itens, totalDoMes: ultimas.total };
+function saudacao(): string {
+  const hora = new Date().getHours();
+  if (hora >= 5 && hora < 12) return "Bom dia";
+  if (hora >= 12 && hora < 18) return "Boa tarde";
+  return "Boa noite";
 }
 
-/** Visão geral: resumo do mês, despesas por categoria, evolução e últimas transações. */
+const hojePorExtenso = new Intl.DateTimeFormat("pt-BR", { weekday: "long", day: "numeric", month: "long" }).format(
+  new Date(),
+);
+
+/** Visão geral: saldo, números do mês, gráficos, contas, cartões, metas e últimas transações. */
 export function Painel() {
+  const { usuario } = useAuth();
   const [mes, setMes] = useState(mesAtual);
-  const [dados, setDados] = useState<DadosDoPainel | null>(null);
-  const [erro, setErro] = useState("");
-  const [tentativa, setTentativa] = useState(0);
-  // Qual mês já respondeu: se for diferente do escolhido, os dados novos ainda estão chegando
-  const [mesRespondido, setMesRespondido] = useState<string | null>(null);
-  const chave = `${mes}#${tentativa}`;
-  const carregando = mesRespondido !== chave;
+  const { inicio, fim } = intervaloDoMes(mes);
 
-  useEffect(() => {
-    let ativo = true;
-    carregarPainel(mes)
-      .then((novos) => {
-        if (!ativo) return;
-        setDados(novos);
-        setErro("");
-      })
-      .catch((falha) => {
-        if (ativo) setErro(falha instanceof ErroApi ? falha.message : "Não foi possível carregar o resumo.");
-      })
-      .finally(() => {
-        if (ativo) setMesRespondido(chave);
-      });
-    return () => {
-      ativo = false;
-    };
-  }, [mes, chave]);
+  // Cada bloco busca o seu pedaço, em paralelo; trocar de mês mantém o painel antigo até o novo chegar
+  const resumo = useApi<Resumo>(`/dashboard/resumo?mes=${mes}`);
+  const categorias = useApi<TotalPorCategoria[]>(`/dashboard/por-categoria?mes=${mes}&tipo=despesa`);
+  const evolucao = useApi<TotalDoMes[]>(`/dashboard/evolucao?meses=6&ate=${mes}`);
+  const contas = useApi<Conta[]>("/contas");
+  const cartoes = useApi<Cartao[]>("/cartoes");
+  const metas = useApi<Meta[]>(`/metas?mes=${mes}`);
+  const ultimas = useApi<Transacao[]>(`/transacoes?inicio=${inicio}&fim=${fim}&limite=6`);
 
-  // Conta nova de verdade: nada no mês, nada nos últimos meses e saldo total zerado
-  // (um mês vazio numa conta que já tem dados não mostra o convite)
-  const semNadaAinda =
-    dados !== null &&
-    dados.resumo.quantidade_transacoes === 0 &&
-    dados.resumo.saldo_acumulado === 0 &&
-    dados.evolucao.every((m) => m.receitas === 0 && m.despesas === 0);
+  const consultas = [resumo, categorias, evolucao, contas, cartoes, metas, ultimas];
+  const carregando = consultas.some((c) => c.carregando);
+  const erro = consultas.find((c) => c.erro)?.erro;
+  const pronto =
+    resumo.dados && categorias.dados && evolucao.dados && contas.dados && cartoes.dados && metas.dados && ultimas.dados;
+  const primeiroNome = usuario?.nome.split(" ")[0] ?? "";
 
   return (
     <section className="pagina">
-      <header className="pagina-topo">
+      <header className="painel-topo">
         <div>
-          <h1>Visão geral</h1>
-          <p className="subtitulo">Para onde foi o seu dinheiro, mês a mês.</p>
+          <p className="data-hoje">{hojePorExtenso}</p>
+          <h1>
+            {saudacao()}, {primeiroNome}
+          </h1>
         </div>
-        <Link to="/transacoes?nova=1" className="botao-principal">
-          <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
-            <path d="M7 1v12M1 7h12" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
-          </svg>
-          Nova transação
-        </Link>
+        <SeletorMes mes={mes} aoMudar={setMes} />
       </header>
-
-      {/* O filtro de mês fica acima de tudo e vale para o painel inteiro */}
-      <SeletorMes mes={mes} aoMudar={setMes} />
 
       {erro && (
         <div className="mensagem-erro mensagem-com-acao" role="alert">
           <span>{erro}</span>
-          <button type="button" className="botao-texto" onClick={() => setTentativa((t) => t + 1)}>
+          <button type="button" className="botao-texto" onClick={() => consultas.forEach((c) => c.tentarDeNovo())}>
             Tentar de novo
           </button>
         </div>
       )}
 
-      {dados === null && carregando && <p className="estado-vazio">Carregando seu resumo...</p>}
-
-      {dados && (
-        // Ao trocar de mês, o painel antigo fica (esmaecido) até o novo chegar: nada pisca nem pula
+      {!pronto ? (
+        !erro && <p className="estado-vazio">Carregando seu resumo...</p>
+      ) : (
         <div className={`painel-conteudo ${carregando ? "atualizando" : ""}`} aria-busy={carregando}>
-          {semNadaAinda && (
+          {resumo.dados!.saldo_acumulado === 0 && evolucao.dados!.every((m) => m.receitas === 0 && m.despesas === 0) && (
             <div className="cartao cartao-boas-vindas">
               <div>
                 <h2>Comece lançando sua primeira transação</h2>
-                <p>Salário, mercado, aluguel... Assim que você registrar, os gráficos ganham vida.</p>
+                <p>Cadastre suas contas e cartões e lance salário, mercado, aluguel... os gráficos ganham vida na hora.</p>
               </div>
-              <Link to="/transacoes?nova=1" className="botao-principal">
-                Adicionar agora
+              <Link to="/contas" className="botao-principal">
+                Cadastrar contas
               </Link>
             </div>
           )}
 
-          <CartoesResumo resumo={dados.resumo} evolucao={dados.evolucao} />
-
-          <div className="graficos-grade">
-            <GraficoCategorias mes={dados.resumo.mes} itens={dados.categorias} />
-            <GraficoEvolucao meses={dados.evolucao} mesSelecionado={dados.resumo.mes} aoSelecionar={setMes} />
+          <div className="grade-resumo">
+            <BlocoSaldo resumo={resumo.dados!} contas={contas.dados!} cartoes={cartoes.dados!} />
+            <Estatisticas resumo={resumo.dados!} evolucao={evolucao.dados!} />
           </div>
 
-          <UltimasTransacoes mes={dados.resumo.mes} itens={dados.ultimas} total={dados.totalDoMes} />
+          <div className="grade-graficos">
+            <BlocoCategorias itens={categorias.dados!} mes={mes} />
+            <BlocoFluxo evolucao={evolucao.dados!} mes={mes} aoSelecionar={setMes} />
+          </div>
+
+          <div className="grade-tres">
+            <BlocoContas contas={contas.dados!} />
+            <BlocoCartoes cartoes={cartoes.dados!} />
+            <BlocoMetas metas={metas.dados!} mes={mes} />
+          </div>
+
+          <BlocoUltimas transacoes={ultimas.dados!} total={resumo.dados!.quantidade_transacoes} mes={mes} />
         </div>
       )}
     </section>

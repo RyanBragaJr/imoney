@@ -1,34 +1,133 @@
+import { ArrowLeftRight, CreditCard, Eye, EyeOff, Landmark, LayoutDashboard, LogOut, Plus, Target } from "lucide-react";
 import { NavLink, Outlet } from "react-router";
 
+import { ProvedorApp } from "../app/ProvedorApp";
+import { useApp } from "../app/useApp";
 import { useAuth } from "../auth/useAuth";
 import { Marca } from "./Marca";
 
-/** Topo com logo, menu e botão de sair, comum a todas as telas de quem está logado. */
-export function LayoutApp() {
+const SECOES = [
+  { para: "/", nome: "Visão geral", curto: "Início", Icone: LayoutDashboard },
+  { para: "/transacoes", nome: "Transações", curto: "Transações", Icone: ArrowLeftRight },
+  { para: "/contas", nome: "Contas", curto: "Contas", Icone: Landmark },
+  { para: "/cartoes", nome: "Cartões", curto: "Cartões", Icone: CreditCard },
+  { para: "/metas", nome: "Metas", curto: "Metas", Icone: Target },
+];
+
+// No celular cabem quatro atalhos e o "+" no meio; Contas fica no painel ("Minhas contas")
+const ABAS_CELULAR = ["/", "/transacoes", "/cartoes", "/metas"];
+
+function iniciais(nome: string): string {
+  const partes = nome.trim().split(/\s+/);
+  return ((partes[0]?.[0] ?? "") + (partes.length > 1 ? partes.at(-1)![0] : "")).toUpperCase();
+}
+
+function BotaoOlho({ comTexto = false }: { comTexto?: boolean }) {
+  const { oculto, alternarOculto } = useApp();
+  const Icone = oculto ? EyeOff : Eye;
+  return (
+    <button
+      type="button"
+      className={comTexto ? "item-lateral" : "botao-icone"}
+      onClick={alternarOculto}
+      aria-pressed={oculto}
+      aria-label={oculto ? "Mostrar valores" : "Esconder valores"}
+    >
+      <Icone size={18} />
+      {comTexto && <span>{oculto ? "Mostrar valores" : "Esconder valores"}</span>}
+    </button>
+  );
+}
+
+function Estrutura() {
   const { usuario, sair } = useAuth();
-  const primeiroNome = usuario?.nome.split(" ")[0] ?? "";
+  const { abrirTransacao } = useApp();
+  const nome = usuario?.nome ?? "";
 
   return (
-    <div className="layout-app">
-      <header className="topo-app">
+    <div className="app">
+      {/* Computador: menu lateral */}
+      <aside className="barra-lateral">
         <Marca />
-        <nav className="menu-app" aria-label="Seções">
-          <NavLink to="/" end>
-            Visão geral
-          </NavLink>
-          <NavLink to="/transacoes">Transações</NavLink>
+        <nav className="menu-lateral" aria-label="Seções">
+          {SECOES.map(({ para, nome: rotulo, Icone }) => (
+            <NavLink key={para} to={para} end={para === "/"} className="item-lateral">
+              <Icone size={18} />
+              <span>{rotulo}</span>
+            </NavLink>
+          ))}
         </nav>
-        <div className="topo-usuario">
-          <span>Olá, {primeiroNome}</span>
-          <button type="button" className="botao-secundario" onClick={sair}>
-            Sair
-          </button>
-        </div>
-      </header>
 
-      <main className="conteudo-app">
-        <Outlet />
-      </main>
+        <button type="button" className="botao-principal botao-largo" onClick={() => abrirTransacao()}>
+          <Plus size={18} strokeWidth={2.4} />
+          Nova transação
+        </button>
+
+        <div className="lateral-rodape">
+          <BotaoOlho comTexto />
+          <div className="perfil">
+            <span className="avatar" aria-hidden="true">
+              {iniciais(nome)}
+            </span>
+            <span className="perfil-texto">
+              <strong>{nome}</strong>
+              <small>{usuario?.email}</small>
+            </span>
+            <button type="button" className="botao-icone" onClick={sair} aria-label="Sair">
+              <LogOut size={17} />
+            </button>
+          </div>
+        </div>
+      </aside>
+
+      <div className="area-principal">
+        {/* Celular: topo simples */}
+        <header className="topo-celular">
+          <Marca />
+          <div className="topo-celular-acoes">
+            <BotaoOlho />
+            <button type="button" className="avatar avatar-botao" onClick={sair} aria-label={`Sair da conta de ${nome}`}>
+              {iniciais(nome)}
+            </button>
+          </div>
+        </header>
+
+        <main className="conteudo-app">
+          <Outlet />
+        </main>
+      </div>
+
+      {/* Celular: barra de baixo com o "+" no meio */}
+      <nav className="barra-inferior" aria-label="Seções">
+        {SECOES.filter((s) => ABAS_CELULAR.includes(s.para))
+          .slice(0, 2)
+          .map(({ para, curto, Icone }) => (
+            <NavLink key={para} to={para} end={para === "/"} className="aba">
+              <Icone size={20} />
+              <span>{curto}</span>
+            </NavLink>
+          ))}
+        <button type="button" className="aba-mais" onClick={() => abrirTransacao()} aria-label="Nova transação">
+          <Plus size={24} strokeWidth={2.6} />
+        </button>
+        {SECOES.filter((s) => ABAS_CELULAR.includes(s.para))
+          .slice(2)
+          .map(({ para, curto, Icone }) => (
+            <NavLink key={para} to={para} className="aba">
+              <Icone size={20} />
+              <span>{curto}</span>
+            </NavLink>
+          ))}
+      </nav>
     </div>
+  );
+}
+
+/** Tudo o que fica em volta das telas de quem está logado. */
+export function LayoutApp() {
+  return (
+    <ProvedorApp>
+      <Estrutura />
+    </ProvedorApp>
   );
 }

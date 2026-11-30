@@ -242,6 +242,7 @@ class TotalPorCategoria(BaseModel):
     categoria_id: int
     nome: str
     cor: str
+    icone: str
     total: ValorSaida
     percentual: float
 

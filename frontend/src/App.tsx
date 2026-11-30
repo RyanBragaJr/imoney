@@ -3,7 +3,10 @@ import { Navigate, Route, Routes } from "react-router";
 import { LayoutApp } from "./componentes/LayoutApp";
 import { RotaProtegida } from "./componentes/RotaProtegida";
 import { Cadastro } from "./paginas/Cadastro";
+import { Cartoes } from "./paginas/Cartoes";
+import { Contas } from "./paginas/Contas";
 import { Entrar } from "./paginas/Entrar";
+import { Metas } from "./paginas/Metas";
 import { Painel } from "./paginas/Painel";
 import { Transacoes } from "./paginas/Transacoes";
 
@@ -21,6 +24,9 @@ export default function App() {
       >
         <Route index element={<Painel />} />
         <Route path="transacoes" element={<Transacoes />} />
+        <Route path="contas" element={<Contas />} />
+        <Route path="cartoes" element={<Cartoes />} />
+        <Route path="metas" element={<Metas />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

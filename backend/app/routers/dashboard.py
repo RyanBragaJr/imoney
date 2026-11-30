@@ -88,27 +88,28 @@ def por_categoria(
     inicio, fim = limites_do_mes(*ano_e_mes(mes))
     total = func.sum(Transacao.valor)
     linhas = sessao.execute(
-        select(Categoria.id, Categoria.nome, Categoria.cor, total)
+        select(Categoria.id, Categoria.nome, Categoria.cor, Categoria.icone, total)
         .join(Transacao, Transacao.categoria_id == Categoria.id)
         .where(
             Transacao.usuario_id == usuario.id,
             Transacao.tipo == tipo,
             Transacao.data.between(inicio, fim),
         )
-        .group_by(Categoria.id, Categoria.nome, Categoria.cor)
+        .group_by(Categoria.id, Categoria.nome, Categoria.cor, Categoria.icone)
         .order_by(total.desc())
     ).all()
 
-    soma_geral = sum((dinheiro(linha[3]) for linha in linhas), ZERO)
+    soma_geral = sum((dinheiro(linha[4]) for linha in linhas), ZERO)
     return [
         TotalPorCategoria(
             categoria_id=categoria_id,
             nome=nome,
             cor=cor,
+            icone=icone,
             total=dinheiro(valor),
             percentual=round(float(dinheiro(valor) / soma_geral * 100), 1) if soma_geral else 0.0,
         )
-        for categoria_id, nome, cor, valor in linhas
+        for categoria_id, nome, cor, icone, valor in linhas
     ]
 
 
