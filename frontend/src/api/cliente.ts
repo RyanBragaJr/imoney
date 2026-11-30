@@ -1,0 +1,85 @@
+// Comunicação com a API do FinTrack. Todas as telas usam a função `requisitar`.
+
+const URL_API = import.meta.env.VITE_API_URL ?? "http://localhost:8000";
+const CHAVE_TOKEN = "fintrack:token";
+
+/** Erro "esperado" vindo da API, já com uma mensagem pronta para mostrar na tela. */
+export class ErroApi extends Error {
+  status: number;
+
+  constructor(status: number, mensagem: string) {
+    super(mensagem);
+    this.status = status;
+  }
+}
+
+// O localStorage pode falhar (aba anônima, armazenamento bloqueado): nesse caso
+// o login só não fica salvo entre visitas, mas o app continua funcionando
+export const armazenamento = {
+  lerToken(): string | null {
+    try {
+      return localStorage.getItem(CHAVE_TOKEN);
+    } catch {
+      return null;
+    }
+  },
+  salvarToken(token: string) {
+    try {
+      localStorage.setItem(CHAVE_TOKEN, token);
+    } catch {
+      /* sem armazenamento: segue só nesta aba */
+    }
+  },
+  apagarToken() {
+    try {
+      localStorage.removeItem(CHAVE_TOKEN);
+    } catch {
+      /* nada a fazer */
+    }
+  },
+};
+
+type ErroDeValidacao = { loc?: (string | number)[]; msg?: string; type?: string };
+
+// Os erros 422 do FastAPI vêm em inglês e técnicos; aqui viram frases para a pessoa
+function traduzirValidacao(erro: ErroDeValidacao): string {
+  const campo = String(erro.loc?.at(-1) ?? "");
+  if (campo === "senha" && erro.type === "string_too_short") return "A senha precisa ter pelo menos 8 caracteres.";
+  if (campo === "email") return "Digite um e-mail válido.";
+  if (campo === "nome") return "Digite o seu nome.";
+  if (campo === "valor") return "Digite um valor maior que zero, com no máximo 2 casas decimais.";
+  if (campo === "descricao") return "Digite uma descrição.";
+  return erro.msg ?? "Confira os dados digitados.";
+}
+
+function mensagemDeErro(corpo: unknown, status: number): string {
+  const detalhe = (corpo as { detail?: unknown } | null)?.detail;
+  if (typeof detalhe === "string") return detalhe;
+  if (Array.isArray(detalhe) && detalhe.length > 0) return traduzirValidacao(detalhe[0]);
+  if (status >= 500) return "O servidor teve um problema. Tente de novo em instantes.";
+  return "Não foi possível concluir a ação.";
+}
+
+export async function requisitar<T>(caminho: string, opcoes: RequestInit = {}): Promise<T> {
+  const token = armazenamento.lerToken();
+  const cabecalhos = new Headers(opcoes.headers);
+  if (token) cabecalhos.set("Authorization", `Bearer ${token}`);
+  if (typeof opcoes.body === "string") cabecalhos.set("Content-Type", "application/json");
+
+  let resposta: Response;
+  try {
+    resposta = await fetch(URL_API + caminho, { ...opcoes, headers: cabecalhos });
+  } catch {
+    throw new ErroApi(0, "Sem conexão com o servidor. Confira se a API está rodando.");
+  }
+
+  // Token vencido no meio do uso: avisa o app para voltar à tela de login
+  if (resposta.status === 401 && token) {
+    window.dispatchEvent(new Event("fintrack:sessao-expirada"));
+  }
+
+  if (resposta.status === 204) return undefined as T;
+  const corpo: unknown = await resposta.json().catch(() => null);
+  if (!resposta.ok) throw new ErroApi(resposta.status, mensagemDeErro(corpo, resposta.status));
+  return corpo as T;
+}

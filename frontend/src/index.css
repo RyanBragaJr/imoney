@@ -1,0 +1,323 @@
+/* Tema do FinTrack: azul-marinho com verde-água, as mesmas cores do perfil do Ryan */
+:root {
+  --marinho: #0b1f3a;
+  --marinho-claro: #14305a;
+  --verde-agua: #2a9d8f;
+  --verde-agua-escuro: #21867a;
+  --fundo: #f3f6fa;
+  --superficie: #ffffff;
+  --borda: #dbe3ee;
+  --texto: #1c2b40;
+  --texto-suave: #5b6b82;
+  --erro: #c0392b;
+  --erro-fundo: #fdecea;
+  --sombra: 0 10px 30px rgba(11, 31, 58, 0.08);
+  --raio: 12px;
+
+  font-family: "Inter", system-ui, "Segoe UI", Roboto, sans-serif;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--texto);
+  background: var(--fundo);
+  color-scheme: light;
+  -webkit-font-smoothing: antialiased;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--fundo);
+}
+
+h1,
+h2,
+h3 {
+  margin: 0;
+  color: var(--marinho);
+  line-height: 1.2;
+}
+
+p {
+  margin: 0;
+}
+
+a {
+  color: var(--verde-agua-escuro);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+a:hover {
+  text-decoration: underline;
+}
+
+button,
+input,
+select {
+  font: inherit;
+}
+
+:focus-visible {
+  outline: 3px solid rgba(42, 157, 143, 0.45);
+  outline-offset: 2px;
+}
+
+/* ---------- Logo ---------- */
+.marca {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 1.25rem;
+  color: var(--marinho);
+  letter-spacing: -0.01em;
+}
+
+.marca strong {
+  color: var(--verde-agua);
+}
+
+.marca-icone {
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+}
+
+.marca-grande {
+  font-size: 1.6rem;
+}
+
+.marca-grande .marca-icone {
+  width: 40px;
+  height: 40px;
+}
+
+/* ---------- Telas de entrar e criar conta ---------- */
+.tela-auth {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 32px 16px;
+  background:
+    radial-gradient(circle at 15% 20%, rgba(42, 157, 143, 0.18), transparent 45%),
+    radial-gradient(circle at 85% 80%, rgba(20, 48, 90, 0.35), transparent 50%),
+    var(--marinho);
+}
+
+.cartao-auth {
+  width: 100%;
+  max-width: 420px;
+  padding: 36px 32px;
+  background: var(--superficie);
+  border-radius: 18px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.3);
+}
+
+.cartao-auth h1 {
+  margin-top: 28px;
+  font-size: 1.6rem;
+}
+
+.subtitulo {
+  margin-top: 6px;
+  color: var(--texto-suave);
+}
+
+.cartao-auth form {
+  display: grid;
+  gap: 16px;
+  margin-top: 24px;
+}
+
+.troca-auth {
+  margin-top: 22px;
+  text-align: center;
+  color: var(--texto-suave);
+}
+
+/* ---------- Campos ---------- */
+.campo {
+  display: grid;
+  gap: 6px;
+}
+
+.campo label {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--marinho);
+}
+
+.campo input,
+.campo select {
+  width: 100%;
+  padding: 11px 14px;
+  border: 1px solid var(--borda);
+  border-radius: 10px;
+  background: var(--superficie);
+  color: var(--texto);
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.campo input:focus,
+.campo select:focus {
+  outline: none;
+  border-color: var(--verde-agua);
+  box-shadow: 0 0 0 3px rgba(42, 157, 143, 0.2);
+}
+
+.campo-senha {
+  position: relative;
+}
+
+.campo-senha input {
+  padding-right: 88px;
+}
+
+.campo-senha .botao-texto {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  transform: translateY(-50%);
+}
+
+.campo-dica {
+  font-size: 0.8rem;
+  color: var(--texto-suave);
+}
+
+.mensagem-erro {
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--erro-fundo);
+  color: var(--erro);
+  font-size: 0.92rem;
+}
+
+/* ---------- Botões ---------- */
+.botao-principal,
+.botao-secundario,
+.botao-texto {
+  border: none;
+  border-radius: 10px;
+  cursor: pointer;
+  font-weight: 600;
+  transition: background-color 0.15s, transform 0.1s, opacity 0.15s;
+}
+
+.botao-principal {
+  padding: 12px 18px;
+  background: var(--verde-agua);
+  color: #fff;
+}
+
+.botao-principal:hover:not(:disabled) {
+  background: var(--verde-agua-escuro);
+}
+
+.botao-principal:active:not(:disabled),
+.botao-secundario:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.botao-principal:disabled {
+  opacity: 0.7;
+  cursor: progress;
+}
+
+.botao-secundario {
+  padding: 8px 14px;
+  background: transparent;
+  border: 1px solid var(--borda);
+  color: var(--marinho);
+}
+
+.botao-secundario:hover {
+  background: var(--fundo);
+}
+
+.botao-texto {
+  padding: 6px 10px;
+  background: transparent;
+  color: var(--verde-agua-escuro);
+  font-size: 0.85rem;
+}
+
+.botao-texto:hover {
+  background: rgba(42, 157, 143, 0.1);
+}
+
+/* ---------- Área logada ---------- */
+.layout-app {
+  min-height: 100vh;
+}
+
+.topo-app {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 24px;
+  background: var(--superficie);
+  border-bottom: 1px solid var(--borda);
+}
+
+.topo-usuario {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  color: var(--texto-suave);
+}
+
+.conteudo-app {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 32px 24px;
+}
+
+.cartao-vazio {
+  padding: 40px 32px;
+  background: var(--superficie);
+  border-radius: var(--raio);
+  box-shadow: var(--sombra);
+}
+
+.cartao-vazio p {
+  margin-top: 10px;
+  color: var(--texto-suave);
+}
+
+.carregando-tela {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  color: var(--texto-suave);
+}
+
+@media (max-width: 520px) {
+  .cartao-auth {
+    padding: 28px 20px;
+  }
+
+  .topo-app {
+    padding: 12px 16px;
+  }
+
+  .topo-usuario span {
+    display: none;
+  }
+
+  .conteudo-app {
+    padding: 24px 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
+}
