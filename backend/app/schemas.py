@@ -15,6 +15,8 @@ Dinheiro = Annotated[
     Field(gt=0, max_digits=12, decimal_places=2, examples=[150.90]),
     PlainSerializer(float, return_type=float, when_used="json"),
 ]
+# Valor de saída (pode ser negativo, como um saldo), também como número no JSON
+ValorSaida = Annotated[Decimal, PlainSerializer(float, return_type=float, when_used="json")]
 Cor = Annotated[str, Field(pattern=r"^#[0-9a-fA-F]{6}$", examples=["#2a9d8f"])]
 
 
@@ -66,7 +68,7 @@ class TransacaoSaida(BaseModel):
 
     id: int
     descricao: str
-    valor: Annotated[Decimal, PlainSerializer(float, return_type=float, when_used="json")]
+    valor: ValorSaida
     tipo: TipoTransacao
     data: date
     categoria: CategoriaSaida
@@ -92,3 +94,28 @@ class Token(BaseModel):
     access_token: str
     token_type: str = "bearer"
     usuario: UsuarioSaida
+
+
+# ----------------------------------------------------------------- dashboard
+class Resumo(BaseModel):
+    mes: str
+    receitas: ValorSaida
+    despesas: ValorSaida
+    saldo: ValorSaida
+    quantidade_transacoes: int
+    saldo_acumulado: ValorSaida  # tudo o que entrou menos tudo o que saiu, desde o começo
+
+
+class TotalPorCategoria(BaseModel):
+    categoria_id: int
+    nome: str
+    cor: str
+    total: ValorSaida
+    percentual: float
+
+
+class TotalDoMes(BaseModel):
+    mes: str
+    receitas: ValorSaida
+    despesas: ValorSaida
+    saldo: ValorSaida

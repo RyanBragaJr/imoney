@@ -1,0 +1,141 @@
+"""Números para a tela de dashboard. Toda a soma é feita no banco (SUM / GROUP BY), não no Python."""
+
+import calendar
+from datetime import date
+from decimal import Decimal
+from typing import Annotated
+
+from fastapi import APIRouter, Query
+from sqlalchemy import case, extract, func, select
+
+from app.dependencias import Sessao, UsuarioAtual
+from app.models import Categoria, TipoTransacao, Transacao
+from app.schemas import Resumo, TotalDoMes, TotalPorCategoria
+
+router = APIRouter(prefix="/dashboard", tags=["Dashboard"])
+
+ZERO = Decimal("0.00")
+CENTAVO = Decimal("0.01")
+
+ParametroMes = Annotated[
+    str | None,
+    Query(pattern=r"^\d{4}-(0[1-9]|1[0-2])$", description="Mês no formato AAAA-MM (padrão: o mês atual)", examples=["2026-11"]),
+]
+
+
+def dinheiro(valor) -> Decimal:
+    """Arredonda para centavos (o SQLite às vezes devolve somas com casas a mais)."""
+    return Decimal(valor or 0).quantize(CENTAVO)
+
+
+def ano_e_mes(mes: str | None) -> tuple[int, int]:
+    if mes is None:
+        hoje = date.today()
+        return hoje.year, hoje.month
+    ano, numero = mes.split("-")
+    return int(ano), int(numero)
+
+
+def limites_do_mes(ano: int, mes: int) -> tuple[date, date]:
+    return date(ano, mes, 1), date(ano, mes, calendar.monthrange(ano, mes)[1])
+
+
+def voltar_meses(ano: int, mes: int, quantos: int) -> tuple[int, int]:
+    total = ano * 12 + (mes - 1) - quantos
+    return total // 12, total % 12 + 1
+
+
+# Soma só as receitas (ou só as despesas) dentro de um mesmo SELECT
+soma_receitas = func.coalesce(func.sum(case((Transacao.tipo == TipoTransacao.RECEITA, Transacao.valor), else_=0)), 0)
+soma_despesas = func.coalesce(func.sum(case((Transacao.tipo == TipoTransacao.DESPESA, Transacao.valor), else_=0)), 0)
+
+
+@router.get("/resumo", response_model=Resumo)
+def resumo(sessao: Sessao, usuario: UsuarioAtual, mes: ParametroMes = None):
+    """Receitas, despesas e saldo de um mês, mais o saldo acumulado de todos os tempos."""
+    ano, numero = ano_e_mes(mes)
+    inicio, fim = limites_do_mes(ano, numero)
+
+    receitas, despesas, quantidade = sessao.execute(
+        select(soma_receitas, soma_despesas, func.count(Transacao.id)).where(
+            Transacao.usuario_id == usuario.id, Transacao.data.between(inicio, fim)
+        )
+    ).one()
+    total_receitas, total_despesas = sessao.execute(
+        select(soma_receitas, soma_despesas).where(Transacao.usuario_id == usuario.id)
+    ).one()
+
+    return Resumo(
+        mes=f"{ano:04d}-{numero:02d}",
+        receitas=dinheiro(receitas),
+        despesas=dinheiro(despesas),
+        saldo=dinheiro(receitas) - dinheiro(despesas),
+        quantidade_transacoes=quantidade,
+        saldo_acumulado=dinheiro(total_receitas) - dinheiro(total_despesas),
+    )
+
+
+@router.get("/por-categoria", response_model=list[TotalPorCategoria])
+def por_categoria(
+    sessao: Sessao,
+    usuario: UsuarioAtual,
+    mes: ParametroMes = None,
+    tipo: TipoTransacao = TipoTransacao.DESPESA,
+):
+    """Quanto foi em cada categoria no mês (para o gráfico de pizza), da maior para a menor."""
+    inicio, fim = limites_do_mes(*ano_e_mes(mes))
+    total = func.sum(Transacao.valor)
+    linhas = sessao.execute(
+        select(Categoria.id, Categoria.nome, Categoria.cor, total)
+        .join(Transacao, Transacao.categoria_id == Categoria.id)
+        .where(
+            Transacao.usuario_id == usuario.id,
+            Transacao.tipo == tipo,
+            Transacao.data.between(inicio, fim),
+        )
+        .group_by(Categoria.id, Categoria.nome, Categoria.cor)
+        .order_by(total.desc())
+    ).all()
+
+    soma_geral = sum((dinheiro(linha[3]) for linha in linhas), ZERO)
+    return [
+        TotalPorCategoria(
+            categoria_id=categoria_id,
+            nome=nome,
+            cor=cor,
+            total=dinheiro(valor),
+            percentual=round(float(dinheiro(valor) / soma_geral * 100), 1) if soma_geral else 0.0,
+        )
+        for categoria_id, nome, cor, valor in linhas
+    ]
+
+
+@router.get("/evolucao", response_model=list[TotalDoMes])
+def evolucao(
+    sessao: Sessao,
+    usuario: UsuarioAtual,
+    meses: Annotated[int, Query(ge=1, le=24, description="Quantos meses mostrar")] = 6,
+    ate: ParametroMes = None,
+):
+    """Receitas, despesas e saldo mês a mês (para o gráfico de barras), do mais antigo para o mais recente.
+    Meses sem nenhuma transação aparecem com zero, para o gráfico não ficar com buracos."""
+    ano_final, mes_final = ano_e_mes(ate)
+    ano_inicial, mes_inicial = voltar_meses(ano_final, mes_final, meses - 1)
+    inicio = date(ano_inicial, mes_inicial, 1)
+    fim = limites_do_mes(ano_final, mes_final)[1]
+
+    ano_col = extract("year", Transacao.data)
+    mes_col = extract("month", Transacao.data)
+    linhas = sessao.execute(
+        select(ano_col, mes_col, soma_receitas, soma_despesas)
+        .where(Transacao.usuario_id == usuario.id, Transacao.data.between(inicio, fim))
+        .group_by(ano_col, mes_col)
+    ).all()
+    por_mes = {(int(ano), int(numero)): (dinheiro(r), dinheiro(d)) for ano, numero, r, d in linhas}
+
+    resultado = []
+    for passo in range(meses - 1, -1, -1):
+        ano, numero = voltar_meses(ano_final, mes_final, passo)
+        receitas, despesas = por_mes.get((ano, numero), (ZERO, ZERO))
+        resultado.append(TotalDoMes(mes=f"{ano:04d}-{numero:02d}", receitas=receitas, despesas=despesas, saldo=receitas - despesas))
+    return resultado
