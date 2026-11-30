@@ -43,6 +43,55 @@ export function lerValor(texto: string): number | null {
   return Number(limpo);
 }
 
+/** Mês atual no formato AAAA-MM. */
+export function mesAtual(): string {
+  return hojeIso().slice(0, 7);
+}
+
+/** Confere se o texto é um mês válido no formato AAAA-MM. */
+export function ehMesValido(texto: string | null): texto is string {
+  return texto !== null && /^\d{4}-(0[1-9]|1[0-2])$/.test(texto);
+}
+
+/** Anda N meses a partir de "AAAA-MM" (N negativo volta), atravessando anos. */
+export function somarMeses(mes: string, quantos: number): string {
+  const [ano, numero] = mes.split("-").map(Number);
+  const total = ano * 12 + (numero - 1) + quantos;
+  return `${Math.floor(total / 12)}-${String((total % 12) + 1).padStart(2, "0")}`;
+}
+
+const mesLongo = new Intl.DateTimeFormat("pt-BR", { month: "long", year: "numeric" });
+const mesCurto = new Intl.DateTimeFormat("pt-BR", { month: "short" });
+const soMes = new Intl.DateTimeFormat("pt-BR", { month: "long" });
+
+/** "2026-11" vira "novembro de 2026" (longo), "nov" (curto) ou "novembro" (mes). */
+export function nomeDoMes(mes: string, formato: "longo" | "curto" | "mes" = "longo"): string {
+  const [ano, numero] = mes.split("-").map(Number);
+  const data = new Date(ano, numero - 1, 1);
+  if (formato === "curto") return mesCurto.format(data).replace(".", "");
+  if (formato === "mes") return soMes.format(data);
+  return mesLongo.format(data);
+}
+
+const moedaCompacta = new Intl.NumberFormat("pt-BR", {
+  style: "currency",
+  currency: "BRL",
+  notation: "compact",
+  maximumFractionDigits: 1,
+});
+
+/** Para eixos de gráfico: R$ 2 mil, R$ 1,5 mi. */
+export function formatarCompacto(valor: number): string {
+  return moedaCompacta.format(valor);
+}
+
+const porcentagem = new Intl.NumberFormat("pt-BR", { style: "percent", maximumFractionDigits: 0 });
+
+/** 0.473 vira "47%". */
+export function formatarPorcentagem(fracao: number): string {
+  return porcentagem.format(fracao);
+}
+
 /** "2026-11" vira o primeiro e o último dia do mês, no formato que a API espera. */
 export function intervaloDoMes(mes: string): { inicio: string; fim: string } {
   const [ano, numero] = mes.split("-").map(Number);

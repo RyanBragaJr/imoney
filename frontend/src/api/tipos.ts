@@ -31,6 +31,36 @@ export type Transacao = {
   categoria: Categoria;
 };
 
+// ---------- Dashboard ----------
+
+export type Resumo = {
+  /** AAAA-MM */
+  mes: string;
+  receitas: number;
+  despesas: number;
+  saldo: number;
+  quantidade_transacoes: number;
+  /** Tudo o que entrou menos tudo o que saiu, desde o começo */
+  saldo_acumulado: number;
+};
+
+export type TotalPorCategoria = {
+  categoria_id: number;
+  nome: string;
+  cor: string;
+  total: number;
+  /** Fatia do total do mês, de 0 a 100 */
+  percentual: number;
+};
+
+export type TotalDoMes = {
+  /** AAAA-MM */
+  mes: string;
+  receitas: number;
+  despesas: number;
+  saldo: number;
+};
+
 /** Uma página de resultados e o total que existe no banco (cabeçalho X-Total-Count). */
 export type Pagina<T> = {
   itens: T[];

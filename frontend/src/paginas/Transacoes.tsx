@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
+import { useSearchParams } from "react-router";
 
 import { ErroApi, requisitar, requisitarLista } from "../api/cliente";
 import type { Pagina, TipoTransacao, Transacao } from "../api/tipos";
 import { useCategorias } from "../api/useCategorias";
 import { Aviso, type DadosAviso } from "../componentes/Aviso";
 import { FolhaTransacao } from "../componentes/FolhaTransacao";
-import { formatarData, formatarDinheiro, intervaloDoMes } from "../utils/formatar";
+import { ehMesValido, formatarData, formatarDinheiro, intervaloDoMes } from "../utils/formatar";
 
 const POR_PAGINA = 20;
 
@@ -35,9 +36,23 @@ function montarConsulta(filtros: Filtros, pagina: number): string {
   return parametros.toString();
 }
 
+// Os links do painel chegam com filtros na URL (ex.: ?mes=2026-11&tipo=despesa&categoria=4)
+function filtrosDaUrl(parametros: URLSearchParams): Filtros {
+  const tipo = parametros.get("tipo");
+  const mes = parametros.get("mes");
+  const categoria = parametros.get("categoria");
+  return {
+    ...SEM_FILTROS,
+    tipo: tipo === "receita" || tipo === "despesa" ? tipo : "",
+    mes: ehMesValido(mes) ? mes : "",
+    categoriaId: categoria && /^\d+$/.test(categoria) ? categoria : "",
+  };
+}
+
 export function Transacoes() {
   const categorias = useCategorias();
-  const [filtros, setFiltros] = useState<Filtros>(SEM_FILTROS);
+  const [parametros, setParametros] = useSearchParams();
+  const [filtros, setFiltros] = useState<Filtros>(() => filtrosDaUrl(parametros));
   const [buscaDigitada, setBuscaDigitada] = useState("");
   const [pagina, setPagina] = useState(0);
   const [resultado, setResultado] = useState<Pagina<Transacao> | null>(null);
@@ -51,11 +66,20 @@ export function Transacoes() {
   const carregando = consultaRespondida !== chaveDaConsulta;
 
   // A folha é recriada a cada abertura (chave nova), para começar sempre limpa
-  const [folha, setFolha] = useState<{ aberta: boolean; transacao: Transacao | null; chave: number }>({
-    aberta: false,
+  // "?nova=1" (botão "Nova transação" do painel) já abre a folha vazia
+  const [folha, setFolha] = useState<{ aberta: boolean; transacao: Transacao | null; chave: number }>(() => ({
+    aberta: parametros.get("nova") === "1",
     transacao: null,
     chave: 0,
-  });
+  }));
+
+  // Tira o "nova=1" da URL depois de abrir a folha: recarregar a página não a reabre
+  useEffect(() => {
+    if (!parametros.has("nova")) return;
+    const semNova = new URLSearchParams(parametros);
+    semNova.delete("nova");
+    setParametros(semNova, { replace: true });
+  }, [parametros, setParametros]);
   const [aviso, setAviso] = useState<DadosAviso | null>(null);
 
   const recarregar = () => setVersao((v) => v + 1);
