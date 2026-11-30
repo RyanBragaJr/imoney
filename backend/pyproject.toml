@@ -1,0 +1,24 @@
+[project]
+name = "fintrack-api"
+version = "0.1.0"
+description = "API do FinTrack: controle financeiro com FastAPI e SQLAlchemy"
+authors = [
+    { name = "Ryan Amorim de Castro Santana", email = "240086388+RyanBragajr@users.noreply.github.com" }
+]
+requires-python = ">=3.13"
+dependencies = [
+    "fastapi>=0.165.0",
+    "pydantic-settings>=2.16.3",
+    "sqlalchemy>=2",
+    "uvicorn[standard]>=0.55.0",
+]
+
+[dependency-groups]
+dev = [
+    "httpx>=0.29.0",
+    "pytest>=9.2.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
