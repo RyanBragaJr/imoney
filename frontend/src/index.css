@@ -1898,6 +1898,93 @@ a.legenda-linha:hover {
   gap: 12px;
 }
 
+/* ---------- Planilha: importar com prévia e baixar os dados ---------- */
+.pagina-topo-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.texto-folha {
+  color: var(--texto-suave);
+  font-size: 0.92rem;
+  line-height: 1.5;
+}
+
+.acoes-planilha {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin: -8px 0 0 -10px; /* alinha o texto dos botões com o parágrafo */
+}
+
+.campo input[type="file"] {
+  height: auto;
+  padding: 10px 14px;
+  cursor: pointer;
+}
+
+.campo input[type="file"]::file-selector-button {
+  margin-right: 12px;
+  padding: 6px 12px;
+  border: none;
+  border-radius: 999px;
+  background: var(--verde-suave);
+  color: var(--verde);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.previa {
+  display: grid;
+  gap: 10px;
+}
+
+.previa-resumo {
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.previa-linhas {
+  display: grid;
+  gap: 6px;
+  max-height: 280px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.previa-linhas li {
+  display: grid;
+  gap: 2px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.04);
+  font-size: 0.85rem;
+  overflow-wrap: anywhere;
+}
+
+.previa-linhas li.com-erro {
+  background: var(--vermelho-suave);
+}
+
+.previa-linhas li.repetida {
+  opacity: 0.55;
+}
+
+.previa-numero,
+.previa-nota {
+  font-size: 0.75rem;
+  color: var(--texto-fraco);
+}
+
+.previa-erro {
+  color: var(--vermelho-texto);
+  font-weight: 600;
+}
+
 .folha-rodape {
   display: flex;
   align-items: center;

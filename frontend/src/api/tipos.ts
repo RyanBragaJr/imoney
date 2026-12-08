@@ -131,3 +131,21 @@ export type Pagina<T> = {
   itens: T[];
   total: number;
 };
+
+export type LinhaPlanilha = {
+  /** Número da linha no Excel, para a pessoa achar onde corrigir */
+  linha: number;
+  /** Data, descrição, valor, tipo, categoria e conta/cartão, como estavam escritos */
+  celulas: string[];
+  erro: string | null;
+  /** Igual a uma transação que já está no IMoney: é pulada */
+  repetida: boolean;
+};
+
+export type ResultadoImportacao = {
+  linhas: LinhaPlanilha[];
+  novas: number;
+  repetidas: number;
+  com_erro: number;
+  importadas: number;
+};

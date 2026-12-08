@@ -254,5 +254,21 @@ class TotalDoMes(BaseModel):
     saldo: ValorSaida
 
 
+# ----------------------------------------------------------------- planilha
+class LinhaPlanilha(BaseModel):
+    linha: int  # número da linha no Excel, para a pessoa achar onde corrigir
+    celulas: list[str]  # o que estava escrito, já formatado para mostrar na prévia
+    erro: str | None = None
+    repetida: bool = False  # igual a uma transação que já está no IMoney: é pulada
+
+
+class ResultadoImportacao(BaseModel):
+    linhas: list[LinhaPlanilha]
+    novas: int
+    repetidas: int
+    com_erro: int
+    importadas: int
+
+
 # FaturaDetalhe cita TransacaoSaida, que é definida depois dela
 FaturaDetalhe.model_rebuild()

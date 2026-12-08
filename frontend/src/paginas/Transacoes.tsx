@@ -1,10 +1,11 @@
 import { useEffect, useState, type CSSProperties } from "react";
-import { Plus, Search } from "lucide-react";
+import { FileSpreadsheet, Plus, Search } from "lucide-react";
 import { useSearchParams } from "react-router";
 
 import type { Cartao, Categoria, Conta, Resumo, TipoTransacao, Transacao } from "../api/tipos";
 import { useApi } from "../api/useApi";
 import { useApp } from "../app/useApp";
+import { FolhaImportar } from "../componentes/FolhaImportar";
 import { ListaTransacoes } from "../componentes/ListaTransacoes";
 import { SeletorMes } from "../componentes/painel/SeletorMes";
 import { Valor } from "../componentes/Valor";
@@ -54,6 +55,7 @@ export function Transacoes() {
   });
   const [buscaDigitada, setBuscaDigitada] = useState("");
   const [busca, setBusca] = useState("");
+  const [planilhaAberta, setPlanilhaAberta] = useState(false);
 
   // "?nova=1" (botão do painel) abre a folha vazia; depois sai da URL para não reabrir ao recarregar
   useEffect(() => {
@@ -111,11 +113,18 @@ export function Transacoes() {
           <h1>Transações</h1>
           <p className="subtitulo">Tudo o que entrou e saiu, dia a dia.</p>
         </div>
-        <button type="button" className="botao-principal" onClick={() => abrirTransacao()}>
-          <Plus size={18} strokeWidth={2.4} />
-          Nova transação
-        </button>
+        <div className="pagina-topo-acoes">
+          <button type="button" className="botao-secundario" onClick={() => setPlanilhaAberta(true)}>
+            <FileSpreadsheet size={18} />
+            Planilha
+          </button>
+          <button type="button" className="botao-principal" onClick={() => abrirTransacao()}>
+            <Plus size={18} strokeWidth={2.4} />
+            Nova transação
+          </button>
+        </div>
       </header>
+      <FolhaImportar aberta={planilhaAberta} aoFechar={() => setPlanilhaAberta(false)} />
 
       <div className="barra-mes">
         <SeletorMes mes={mes} aoMudar={setMes} />

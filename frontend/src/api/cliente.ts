@@ -97,3 +97,22 @@ async function enviar(caminho: string, opcoes: RequestInit): Promise<{ corpo: un
   if (!resposta.ok) throw new ErroApi(resposta.status, mensagemDeErro(corpo, resposta.status));
   return { corpo, resposta };
 }
+
+/** Baixa um arquivo da API. Precisa do token, então não dá para ser um link comum. */
+export async function baixarArquivo(caminho: string, nome: string): Promise<void> {
+  const token = armazenamento.lerToken();
+  let resposta: Response;
+  try {
+    resposta = await fetch(URL_API + caminho, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
+  } catch {
+    throw new ErroApi(0, "Sem conexão com o servidor. Confira se a API está rodando.");
+  }
+  if (!resposta.ok) throw new ErroApi(resposta.status, "Não foi possível baixar o arquivo.");
+
+  const endereco = URL.createObjectURL(await resposta.blob());
+  const link = document.createElement("a");
+  link.href = endereco;
+  link.download = nome;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(endereco), 1000);
+}

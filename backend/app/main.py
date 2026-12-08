@@ -5,7 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import config
 from app.database import engine
-from app.routers import auth, cartoes, categorias, contas, dashboard, metas, transacoes
+from app.routers import auth, cartoes, categorias, contas, dashboard, metas, planilha, transacoes
 from app.seed import inicializar_banco
 
 
@@ -42,6 +42,7 @@ app.include_router(cartoes.router)
 app.include_router(transacoes.router)
 app.include_router(metas.router)
 app.include_router(dashboard.router)
+app.include_router(planilha.router)
 
 
 @app.get("/saude", tags=["Sistema"])
