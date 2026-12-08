@@ -1,0 +1,8 @@
+# Nada de banco, senhas ou ambiente local dentro da imagem
+.venv
+.env
+*.db
+*.db.bak
+**/__pycache__
+.pytest_cache
+tests

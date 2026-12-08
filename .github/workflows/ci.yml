@@ -1,0 +1,62 @@
+# Roda a cada push e pull request: testes da API no SQLite e no MySQL, lint e build do site,
+# e o build das imagens Docker
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  api:
+    name: API (${{ matrix.banco }})
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        banco: [sqlite, mysql]
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: teste # banco descartável, só existe durante o job
+          MYSQL_DATABASE: imoney_teste
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -pteste --silent"
+          --health-interval=5s
+          --health-retries=30
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --frozen
+      - name: Testes
+        run: uv run pytest -q
+        env:
+          IMONEY_TESTE_DATABASE_URL: ${{ matrix.banco == 'mysql' && 'mysql+pymysql://root:teste@127.0.0.1:3306/imoney_teste?charset=utf8mb4' || '' }}
+
+  site:
+    name: Site
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
+
+  docker:
+    name: Imagens Docker
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: docker compose build

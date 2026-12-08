@@ -1,8 +1,10 @@
 import os
 
 # Os testes usam um banco SQLite em memória: rápido e sem mexer no banco de verdade.
+# Para rodar num MySQL (como no CI), use IMONEY_TESTE_DATABASE_URL apontando para um banco SÓ de
+# teste: cada teste apaga todas as tabelas. Nunca vem do IMONEY_DATABASE_URL, que pode ser o real.
 # Precisa ser definido antes de importar o app, que lê a configuração ao carregar.
-os.environ["IMONEY_DATABASE_URL"] = "sqlite://"
+os.environ["IMONEY_DATABASE_URL"] = os.environ.get("IMONEY_TESTE_DATABASE_URL") or "sqlite://"
 os.environ["IMONEY_JWT_SEGREDO"] = "segredo-so-dos-testes-com-mais-de-32-bytes"  # para os testes não criarem um .env
 
 import pytest  # noqa: E402

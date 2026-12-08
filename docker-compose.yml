@@ -1,0 +1,39 @@
+# Sobe tudo com: docker compose up --build   e abra http://localhost:8090
+services:
+  banco:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: imoney
+      MYSQL_USER: imoney
+      # Senhas só para rodar no seu computador; o banco não fica exposto fora do compose
+      MYSQL_PASSWORD: ${MYSQL_SENHA:-imoney-local}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_SENHA_ROOT:-imoney-root-local}
+    volumes:
+      - dados-mysql:/var/lib/mysql
+    healthcheck:
+      # Por TCP (127.0.0.1): na primeira vez o MySQL sobe um servidor temporário sem rede,
+      # que responderia "localhost" antes da hora
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 5s
+      retries: 30
+
+  api:
+    build: ./backend
+    environment:
+      IMONEY_DATABASE_URL: mysql+pymysql://imoney:${MYSQL_SENHA:-imoney-local}@banco:3306/imoney?charset=utf8mb4
+    volumes:
+      - dados-api:/dados # guarda a chave dos logins entre um "up" e outro
+    depends_on:
+      banco:
+        condition: service_healthy
+
+  web:
+    build: ./frontend
+    ports:
+      - "127.0.0.1:${IMONEY_PORTA:-8090}:80" # só neste computador; troque a porta com IMONEY_PORTA
+    depends_on:
+      - api
+
+volumes:
+  dados-mysql:
+  dados-api:
