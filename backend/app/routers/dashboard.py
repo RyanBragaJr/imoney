@@ -8,7 +8,7 @@ from typing import Annotated
 from fastapi import APIRouter, Query
 from sqlalchemy import case, extract, func, select
 
-from app.dependencias import Sessao, UsuarioAtual
+from app.dependencias import EspacoAtual, Sessao
 from app.financas import saldos_das_contas
 from app.models import Categoria, TipoTransacao, Transacao
 from app.schemas import Resumo, TotalDoMes, TotalPorCategoria
@@ -52,7 +52,7 @@ soma_despesas = func.coalesce(func.sum(case((Transacao.tipo == TipoTransacao.DES
 
 
 @router.get("/resumo", response_model=Resumo)
-def resumo(sessao: Sessao, usuario: UsuarioAtual, mes: ParametroMes = None):
+def resumo(sessao: Sessao, espaco: EspacoAtual, mes: ParametroMes = None):
     """Receitas, despesas e saldo de um mês, mais o saldo geral (a soma de todas as contas).
 
     As compras no cartão contam como despesa no dia da compra; o saldo das contas só cai
@@ -63,7 +63,7 @@ def resumo(sessao: Sessao, usuario: UsuarioAtual, mes: ParametroMes = None):
 
     receitas, despesas, quantidade = sessao.execute(
         select(soma_receitas, soma_despesas, func.count(Transacao.id)).where(
-            Transacao.usuario_id == usuario.id, Transacao.data.between(inicio, fim)
+            Transacao.espaco_id == espaco.id, Transacao.data.between(inicio, fim)
         )
     ).one()
 
@@ -73,14 +73,14 @@ def resumo(sessao: Sessao, usuario: UsuarioAtual, mes: ParametroMes = None):
         despesas=dinheiro(despesas),
         saldo=dinheiro(receitas) - dinheiro(despesas),
         quantidade_transacoes=quantidade,
-        saldo_acumulado=sum(saldos_das_contas(sessao, usuario.id).values(), ZERO),
+        saldo_acumulado=sum(saldos_das_contas(sessao, espaco.id).values(), ZERO),
     )
 
 
 @router.get("/por-categoria", response_model=list[TotalPorCategoria])
 def por_categoria(
     sessao: Sessao,
-    usuario: UsuarioAtual,
+    espaco: EspacoAtual,
     mes: ParametroMes = None,
     tipo: TipoTransacao = TipoTransacao.DESPESA,
 ):
@@ -91,7 +91,7 @@ def por_categoria(
         select(Categoria.id, Categoria.nome, Categoria.cor, Categoria.icone, total)
         .join(Transacao, Transacao.categoria_id == Categoria.id)
         .where(
-            Transacao.usuario_id == usuario.id,
+            Transacao.espaco_id == espaco.id,
             Transacao.tipo == tipo,
             Transacao.data.between(inicio, fim),
         )
@@ -116,7 +116,7 @@ def por_categoria(
 @router.get("/evolucao", response_model=list[TotalDoMes])
 def evolucao(
     sessao: Sessao,
-    usuario: UsuarioAtual,
+    espaco: EspacoAtual,
     meses: Annotated[int, Query(ge=1, le=24, description="Quantos meses mostrar")] = 6,
     ate: ParametroMes = None,
 ):
@@ -131,7 +131,7 @@ def evolucao(
     mes_col = extract("month", Transacao.data)
     linhas = sessao.execute(
         select(ano_col, mes_col, soma_receitas, soma_despesas)
-        .where(Transacao.usuario_id == usuario.id, Transacao.data.between(inicio, fim))
+        .where(Transacao.espaco_id == espaco.id, Transacao.data.between(inicio, fim))
         .group_by(ano_col, mes_col)
     ).all()
     por_mes = {(int(ano), int(numero)): (dinheiro(r), dinheiro(d)) for ano, numero, r, d in linhas}

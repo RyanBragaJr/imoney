@@ -4,9 +4,9 @@ from typing import Annotated
 from fastapi import APIRouter, HTTPException, Path, Response, status
 from sqlalchemy import func, select
 
-from app.dependencias import Sessao, UsuarioAtual
+from app.dependencias import EspacoAtual, Sessao
 from app.financas import limite_usado, mes_da_fatura, resumo_da_fatura, somar_meses
-from app.models import Cartao, Conta, PagamentoFatura, Transacao, Usuario
+from app.models import Cartao, Conta, Espaco, PagamentoFatura, Transacao
 from app.schemas import (
     CartaoAtualizar,
     CartaoCriar,
@@ -22,15 +22,15 @@ router = APIRouter(prefix="/cartoes", tags=["Cartões"])
 MesDaFatura = Annotated[str, Path(pattern=r"^\d{4}-(0[1-9]|1[0-2])$", description="Mês do vencimento, AAAA-MM")]
 
 
-def buscar_ou_404(sessao: Sessao, usuario: Usuario, cartao_id: int) -> Cartao:
+def buscar_ou_404(sessao: Sessao, espaco: Espaco, cartao_id: int) -> Cartao:
     cartao = sessao.get(Cartao, cartao_id)
-    if cartao is None or cartao.usuario_id != usuario.id:
+    if cartao is None or cartao.espaco_id != espaco.id:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Cartão não encontrado")
     return cartao
 
 
-def garantir_nome_livre(sessao: Sessao, usuario: Usuario, nome: str, ignorar_id: int | None = None) -> None:
-    consulta = select(Cartao).where(Cartao.usuario_id == usuario.id, func.lower(Cartao.nome) == nome.lower())
+def garantir_nome_livre(sessao: Sessao, espaco: Espaco, nome: str, ignorar_id: int | None = None) -> None:
+    consulta = select(Cartao).where(Cartao.espaco_id == espaco.id, func.lower(Cartao.nome) == nome.lower())
     if ignorar_id is not None:
         consulta = consulta.where(Cartao.id != ignorar_id)
     if sessao.scalar(consulta) is not None:
@@ -57,26 +57,26 @@ def montar_saida(sessao: Sessao, cartao: Cartao) -> CartaoSaida:
 
 
 @router.get("", response_model=list[CartaoSaida])
-def listar(sessao: Sessao, usuario: UsuarioAtual):
-    cartoes = sessao.scalars(select(Cartao).where(Cartao.usuario_id == usuario.id).order_by(Cartao.id)).all()
+def listar(sessao: Sessao, espaco: EspacoAtual):
+    cartoes = sessao.scalars(select(Cartao).where(Cartao.espaco_id == espaco.id).order_by(Cartao.id)).all()
     return [montar_saida(sessao, cartao) for cartao in cartoes]
 
 
 @router.post("", response_model=CartaoSaida, status_code=status.HTTP_201_CREATED)
-def criar(dados: CartaoCriar, sessao: Sessao, usuario: UsuarioAtual):
-    garantir_nome_livre(sessao, usuario, dados.nome)
-    cartao = Cartao(**dados.model_dump(), usuario_id=usuario.id)
+def criar(dados: CartaoCriar, sessao: Sessao, espaco: EspacoAtual):
+    garantir_nome_livre(sessao, espaco, dados.nome)
+    cartao = Cartao(**dados.model_dump(), espaco_id=espaco.id)
     sessao.add(cartao)
     sessao.commit()
     return montar_saida(sessao, cartao)
 
 
 @router.patch("/{cartao_id}", response_model=CartaoSaida)
-def atualizar(cartao_id: int, dados: CartaoAtualizar, sessao: Sessao, usuario: UsuarioAtual):
-    cartao = buscar_ou_404(sessao, usuario, cartao_id)
+def atualizar(cartao_id: int, dados: CartaoAtualizar, sessao: Sessao, espaco: EspacoAtual):
+    cartao = buscar_ou_404(sessao, espaco, cartao_id)
     mudancas = dados.model_dump(exclude_unset=True)
     if "nome" in mudancas:
-        garantir_nome_livre(sessao, usuario, mudancas["nome"], ignorar_id=cartao.id)
+        garantir_nome_livre(sessao, espaco, mudancas["nome"], ignorar_id=cartao.id)
     for campo, valor in mudancas.items():
         setattr(cartao, campo, valor)
     sessao.commit()
@@ -84,8 +84,8 @@ def atualizar(cartao_id: int, dados: CartaoAtualizar, sessao: Sessao, usuario: U
 
 
 @router.delete("/{cartao_id}", status_code=status.HTTP_204_NO_CONTENT)
-def excluir(cartao_id: int, sessao: Sessao, usuario: UsuarioAtual):
-    cartao = buscar_ou_404(sessao, usuario, cartao_id)
+def excluir(cartao_id: int, sessao: Sessao, espaco: EspacoAtual):
+    cartao = buscar_ou_404(sessao, espaco, cartao_id)
     em_uso = sessao.scalar(select(func.count()).where(Transacao.cartao_id == cartao.id))
     if em_uso:
         raise HTTPException(
@@ -98,9 +98,9 @@ def excluir(cartao_id: int, sessao: Sessao, usuario: UsuarioAtual):
 
 
 @router.get("/{cartao_id}/faturas/{mes}", response_model=FaturaDetalhe)
-def fatura(cartao_id: int, mes: MesDaFatura, sessao: Sessao, usuario: UsuarioAtual):
+def fatura(cartao_id: int, mes: MesDaFatura, sessao: Sessao, espaco: EspacoAtual):
     """Uma fatura (identificada pelo mês do vencimento) com as compras que entraram nela."""
-    cartao = buscar_ou_404(sessao, usuario, cartao_id)
+    cartao = buscar_ou_404(sessao, espaco, cartao_id)
     ano, numero = (int(parte) for parte in mes.split("-"))
     resumo = resumo_da_fatura(sessao, cartao, ano, numero)
     compras = sessao.scalars(
@@ -112,11 +112,11 @@ def fatura(cartao_id: int, mes: MesDaFatura, sessao: Sessao, usuario: UsuarioAtu
 
 
 @router.post("/{cartao_id}/faturas/{mes}/pagamento", response_model=FaturaResumo, status_code=status.HTTP_201_CREATED)
-def pagar(cartao_id: int, mes: MesDaFatura, dados: PagamentoCriar, sessao: Sessao, usuario: UsuarioAtual):
+def pagar(cartao_id: int, mes: MesDaFatura, dados: PagamentoCriar, sessao: Sessao, espaco: EspacoAtual):
     """Paga a fatura (toda ou parte) com dinheiro de uma conta."""
-    cartao = buscar_ou_404(sessao, usuario, cartao_id)
+    cartao = buscar_ou_404(sessao, espaco, cartao_id)
     conta = sessao.get(Conta, dados.conta_id)
-    if conta is None or conta.usuario_id != usuario.id:
+    if conta is None or conta.espaco_id != espaco.id:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Conta não encontrada")
 
     ano, numero = (int(parte) for parte in mes.split("-"))
@@ -132,7 +132,7 @@ def pagar(cartao_id: int, mes: MesDaFatura, dados: PagamentoCriar, sessao: Sessa
 
     sessao.add(
         PagamentoFatura(
-            usuario_id=usuario.id,
+            espaco_id=espaco.id,
             cartao_id=cartao.id,
             conta_id=conta.id,
             fatura=mes,

@@ -1,4 +1,4 @@
-"""Criação das tabelas e do que toda conta nova já ganha (categorias e uma carteira)."""
+"""Criação das tabelas e do que todo espaço novo já ganha (categorias e uma conta)."""
 
 from pathlib import Path
 
@@ -7,7 +7,7 @@ from alembic.config import Config
 from sqlalchemy import Engine, inspect
 from sqlalchemy.orm import Session
 
-from app.models import Categoria, Conta, TipoConta, TipoTransacao, Usuario
+from app.models import Categoria, Conta, Espaco, Membro, Papel, TipoConta, TipoEspaco, TipoTransacao, Usuario
 
 RECEITA, DESPESA = TipoTransacao.RECEITA, TipoTransacao.DESPESA
 
@@ -26,11 +26,27 @@ CATEGORIAS_PADRAO = [
     ("Outros", DESPESA, "#8a8a8a", "etiqueta"),
 ]
 
+CATEGORIAS_EMPRESA = [
+    ("Vendas", RECEITA, "#0ca30c", "grafico"),
+    ("Serviços", RECEITA, "#199e70", "ferramenta"),
+    ("Fornecedores", DESPESA, "#d95926", "carrinho"),
+    ("Folha de pagamento", DESPESA, "#3987e5", "maleta"),
+    ("Impostos", DESPESA, "#c98500", "fatura"),
+    ("Aluguel", DESPESA, "#e66767", "casa"),
+    ("Marketing", DESPESA, "#d55181", "celular"),
+    ("Outros", DESPESA, "#8a8a8a", "etiqueta"),
+]
+
+
+def config_alembic() -> Config:
+    alembic = Config()
+    alembic.set_main_option("script_location", str(Path(__file__).parent.parent / "migracoes"))
+    return alembic
+
 
 def inicializar_banco(engine: Engine) -> None:
     """Aplica as migrações que faltam (em migracoes/versions), sem perder o que já está no banco."""
-    alembic = Config()
-    alembic.set_main_option("script_location", str(Path(__file__).parent.parent / "migracoes"))
+    alembic = config_alembic()
     with engine.connect() as conexao:  # cada migração confirma sozinha (migracoes/env.py)
         alembic.attributes["connection"] = conexao
         tabelas = inspect(conexao).get_table_names()
@@ -40,14 +56,19 @@ def inicializar_banco(engine: Engine) -> None:
         command.upgrade(alembic, "head")
 
 
-def criar_categorias_padrao(sessao: Session, usuario: Usuario) -> None:
-    """Toda conta nova começa com estas categorias, para a pessoa não começar do zero."""
+def criar_espaco(sessao: Session, dono: Usuario, nome: str, tipo: TipoEspaco) -> Espaco:
+    """Cria o espaço com o dono e as categorias iniciais, para ninguém começar do zero."""
+    espaco = Espaco(nome=nome, tipo=tipo)
+    sessao.add_all([espaco, Membro(espaco=espaco, usuario=dono, papel=Papel.DONO)])
+    padrao = CATEGORIAS_PADRAO if tipo == TipoEspaco.PESSOAL else CATEGORIAS_EMPRESA
     sessao.add_all(
-        Categoria(usuario=usuario, nome=nome, tipo=tipo, cor=cor, icone=icone)
-        for nome, tipo, cor, icone in CATEGORIAS_PADRAO
+        Categoria(espaco=espaco, nome=rotulo, tipo=natureza, cor=cor, icone=icone)
+        for rotulo, natureza, cor, icone in padrao
     )
+    return espaco
 
 
-def criar_conta_padrao(sessao: Session, usuario: Usuario) -> None:
-    """Uma carteira para as primeiras transações; bancos e cartões a pessoa adiciona depois."""
-    sessao.add(Conta(usuario=usuario, nome="Carteira", tipo=TipoConta.CARTEIRA, cor="#8a8a8a"))
+def criar_conta_padrao(sessao: Session, espaco: Espaco) -> None:
+    """Uma conta para as primeiras transações; bancos e cartões a pessoa adiciona depois."""
+    nome = "Carteira" if espaco.tipo == TipoEspaco.PESSOAL else "Caixa"
+    sessao.add(Conta(espaco=espaco, nome=nome, tipo=TipoConta.CARTEIRA, cor="#8a8a8a"))

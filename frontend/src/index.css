@@ -2452,3 +2452,32 @@ a.legenda-linha:hover {
     --texto-fraco: #b3b3b3;
   }
 }
+
+/* ---------- Seletor de espaço (pessoal ou empresa) ---------- */
+.seletor-espaco {
+  flex: none;
+  color: var(--texto-suave);
+}
+
+.seletor-espaco select {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  background: none;
+  color: var(--texto);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  outline: none;
+  cursor: pointer;
+}
+
+.seletor-espaco option {
+  background: var(--superficie-2);
+}
+
+@media (max-width: 900px) {
+  .topo-celular .seletor-espaco {
+    flex: 0 1 190px;
+    min-width: 0;
+  }
+}

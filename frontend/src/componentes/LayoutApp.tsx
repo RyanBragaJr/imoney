@@ -5,6 +5,7 @@ import { ProvedorApp } from "../app/ProvedorApp";
 import { useApp } from "../app/useApp";
 import { useAuth } from "../auth/useAuth";
 import { Marca } from "./Marca";
+import { SeletorEspaco } from "./SeletorEspaco";
 
 const SECOES = [
   { para: "/", nome: "Visão geral", curto: "Início", Icone: LayoutDashboard },
@@ -49,6 +50,7 @@ function Estrutura() {
       {/* Computador: menu lateral */}
       <aside className="barra-lateral">
         <Marca />
+        <SeletorEspaco />
         <nav className="menu-lateral" aria-label="Seções">
           {SECOES.map(({ para, nome: rotulo, Icone }) => (
             <NavLink key={para} to={para} end={para === "/"} className="item-lateral">
@@ -84,6 +86,7 @@ function Estrutura() {
         {/* Celular: topo simples */}
         <header className="topo-celular">
           <Marca />
+          <SeletorEspaco />
           <div className="topo-celular-acoes">
             <BotaoOlho />
             <button type="button" className="avatar avatar-botao" onClick={sair} aria-label={`Sair da conta de ${nome}`}>

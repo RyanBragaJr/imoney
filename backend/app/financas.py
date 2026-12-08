@@ -29,7 +29,7 @@ def texto_do_mes(ano: int, mes: int) -> str:
 
 
 # ----------------------------------------------------------------- saldo das contas
-def saldos_das_contas(sessao: Session, usuario_id: int, ate: date | None = None) -> dict[int, Decimal]:
+def saldos_das_contas(sessao: Session, espaco_id: int, ate: date | None = None) -> dict[int, Decimal]:
     """Saldo de cada conta: saldo inicial + receitas - despesas - faturas pagas com ela.
 
     Compras no cartão não mexem na conta: o dinheiro só sai quando a fatura é paga.
@@ -42,18 +42,18 @@ def saldos_das_contas(sessao: Session, usuario_id: int, ate: date | None = None)
     movimentos = dict(
         sessao.execute(
             select(Transacao.conta_id, func.sum(com_sinal))
-            .where(Transacao.usuario_id == usuario_id, Transacao.conta_id.is_not(None), *ate_transacao)
+            .where(Transacao.espaco_id == espaco_id, Transacao.conta_id.is_not(None), *ate_transacao)
             .group_by(Transacao.conta_id)
         ).all()
     )
     pagamentos = dict(
         sessao.execute(
             select(PagamentoFatura.conta_id, func.sum(PagamentoFatura.valor))
-            .where(PagamentoFatura.usuario_id == usuario_id, *ate_pagamento)
+            .where(PagamentoFatura.espaco_id == espaco_id, *ate_pagamento)
             .group_by(PagamentoFatura.conta_id)
         ).all()
     )
-    contas = sessao.scalars(select(Conta).where(Conta.usuario_id == usuario_id)).all()
+    contas = sessao.scalars(select(Conta).where(Conta.espaco_id == espaco_id)).all()
     return {
         conta.id: dinheiro(conta.saldo_inicial) + dinheiro(movimentos.get(conta.id)) - dinheiro(pagamentos.get(conta.id))
         for conta in contas

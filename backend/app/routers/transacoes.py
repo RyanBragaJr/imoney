@@ -4,25 +4,25 @@ from typing import Annotated
 from fastapi import APIRouter, HTTPException, Query, Response, status
 from sqlalchemy import func, select
 
-from app.dependencias import Sessao, UsuarioAtual
-from app.models import Cartao, Categoria, Conta, TipoTransacao, Transacao, Usuario
+from app.dependencias import EspacoAtual, Sessao
+from app.models import Cartao, Categoria, Conta, Espaco, TipoTransacao, Transacao
 from app.schemas import TransacaoAtualizar, TransacaoCriar, TransacaoSaida
 
 router = APIRouter(prefix="/transacoes", tags=["Transações"])
 
 
-def buscar_ou_404(sessao: Sessao, usuario: Usuario, transacao_id: int) -> Transacao:
+def buscar_ou_404(sessao: Sessao, espaco: Espaco, transacao_id: int) -> Transacao:
     transacao = sessao.get(Transacao, transacao_id)
-    # Transação de outra pessoa responde 404, como se não existisse
-    if transacao is None or transacao.usuario_id != usuario.id:
+    # Transação de outro espaço responde 404, como se não existisse
+    if transacao is None or transacao.espaco_id != espaco.id:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Transação não encontrada")
     return transacao
 
 
-def validar_categoria(sessao: Sessao, usuario: Usuario, categoria_id: int, tipo: TipoTransacao) -> None:
-    """A categoria precisa ser da própria pessoa e do mesmo tipo da transação."""
+def validar_categoria(sessao: Sessao, espaco: Espaco, categoria_id: int, tipo: TipoTransacao) -> None:
+    """A categoria precisa ser do mesmo espaço e do mesmo tipo da transação."""
     categoria = sessao.get(Categoria, categoria_id)
-    if categoria is None or categoria.usuario_id != usuario.id:
+    if categoria is None or categoria.espaco_id != espaco.id:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Categoria não encontrada")
     if categoria.tipo != tipo:
         raise HTTPException(
@@ -32,7 +32,7 @@ def validar_categoria(sessao: Sessao, usuario: Usuario, categoria_id: int, tipo:
 
 
 def resolver_origem(
-    sessao: Sessao, usuario: Usuario, tipo: TipoTransacao, conta_id: int | None, cartao_id: int | None
+    sessao: Sessao, espaco: Espaco, tipo: TipoTransacao, conta_id: int | None, cartao_id: int | None
 ) -> tuple[int | None, int | None]:
     """Decide de onde sai o dinheiro: uma conta OU um cartão. Sem nenhum, usa a primeira conta."""
     if conta_id is not None and cartao_id is not None:
@@ -40,7 +40,7 @@ def resolver_origem(
 
     if cartao_id is not None:
         cartao = sessao.get(Cartao, cartao_id)
-        if cartao is None or cartao.usuario_id != usuario.id:
+        if cartao is None or cartao.espaco_id != espaco.id:
             raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Cartão não encontrado")
         if tipo != TipoTransacao.DESPESA:
             raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "No cartão de crédito só entram despesas")
@@ -48,11 +48,11 @@ def resolver_origem(
 
     if conta_id is not None:
         conta = sessao.get(Conta, conta_id)
-        if conta is None or conta.usuario_id != usuario.id:
+        if conta is None or conta.espaco_id != espaco.id:
             raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Conta não encontrada")
         return conta.id, None
 
-    primeira = sessao.scalar(select(Conta.id).where(Conta.usuario_id == usuario.id).order_by(Conta.id).limit(1))
+    primeira = sessao.scalar(select(Conta.id).where(Conta.espaco_id == espaco.id).order_by(Conta.id).limit(1))
     if primeira is None:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Cadastre uma conta antes de lançar transações")
     return primeira, None
@@ -61,7 +61,7 @@ def resolver_origem(
 @router.get("", response_model=list[TransacaoSaida])
 def listar(
     sessao: Sessao,
-    usuario: UsuarioAtual,
+    espaco: EspacoAtual,
     response: Response,
     tipo: TipoTransacao | None = None,
     categoria_id: int | None = None,
@@ -73,7 +73,7 @@ def listar(
     limite: Annotated[int, Query(ge=1, le=200)] = 50,
     deslocamento: Annotated[int, Query(ge=0)] = 0,
 ):
-    filtros = [Transacao.usuario_id == usuario.id]
+    filtros = [Transacao.espaco_id == espaco.id]
     if tipo is not None:
         filtros.append(Transacao.tipo == tipo)
     if categoria_id is not None:
@@ -104,16 +104,16 @@ def listar(
 
 
 @router.get("/{transacao_id}", response_model=TransacaoSaida)
-def obter(transacao_id: int, sessao: Sessao, usuario: UsuarioAtual):
-    return buscar_ou_404(sessao, usuario, transacao_id)
+def obter(transacao_id: int, sessao: Sessao, espaco: EspacoAtual):
+    return buscar_ou_404(sessao, espaco, transacao_id)
 
 
 @router.post("", response_model=TransacaoSaida, status_code=status.HTTP_201_CREATED)
-def criar(dados: TransacaoCriar, sessao: Sessao, usuario: UsuarioAtual):
-    validar_categoria(sessao, usuario, dados.categoria_id, dados.tipo)
-    conta_id, cartao_id = resolver_origem(sessao, usuario, dados.tipo, dados.conta_id, dados.cartao_id)
+def criar(dados: TransacaoCriar, sessao: Sessao, espaco: EspacoAtual):
+    validar_categoria(sessao, espaco, dados.categoria_id, dados.tipo)
+    conta_id, cartao_id = resolver_origem(sessao, espaco, dados.tipo, dados.conta_id, dados.cartao_id)
     campos = dados.model_dump(exclude={"conta_id", "cartao_id"})
-    transacao = Transacao(**campos, conta_id=conta_id, cartao_id=cartao_id, usuario_id=usuario.id)
+    transacao = Transacao(**campos, conta_id=conta_id, cartao_id=cartao_id, espaco_id=espaco.id)
     sessao.add(transacao)
     sessao.commit()
     sessao.refresh(transacao)
@@ -121,15 +121,15 @@ def criar(dados: TransacaoCriar, sessao: Sessao, usuario: UsuarioAtual):
 
 
 @router.patch("/{transacao_id}", response_model=TransacaoSaida)
-def atualizar(transacao_id: int, dados: TransacaoAtualizar, sessao: Sessao, usuario: UsuarioAtual):
-    transacao = buscar_ou_404(sessao, usuario, transacao_id)
+def atualizar(transacao_id: int, dados: TransacaoAtualizar, sessao: Sessao, espaco: EspacoAtual):
+    transacao = buscar_ou_404(sessao, espaco, transacao_id)
     mudancas = dados.model_dump(exclude_unset=True)
 
     # Se mudou o tipo ou a categoria, confere se a combinação final continua válida
     if "tipo" in mudancas or "categoria_id" in mudancas:
         validar_categoria(
             sessao,
-            usuario,
+            espaco,
             mudancas.get("categoria_id", transacao.categoria_id),
             mudancas.get("tipo", transacao.tipo),
         )
@@ -142,7 +142,7 @@ def atualizar(transacao_id: int, dados: TransacaoAtualizar, sessao: Sessao, usua
         if conta_id is None and cartao_id is None:
             conta_id, cartao_id = transacao.conta_id, transacao.cartao_id
         transacao.conta_id, transacao.cartao_id = resolver_origem(
-            sessao, usuario, mudancas.get("tipo", transacao.tipo), conta_id, cartao_id
+            sessao, espaco, mudancas.get("tipo", transacao.tipo), conta_id, cartao_id
         )
 
     for campo, valor in mudancas.items():
@@ -153,7 +153,7 @@ def atualizar(transacao_id: int, dados: TransacaoAtualizar, sessao: Sessao, usua
 
 
 @router.delete("/{transacao_id}", status_code=status.HTTP_204_NO_CONTENT)
-def excluir(transacao_id: int, sessao: Sessao, usuario: UsuarioAtual):
-    sessao.delete(buscar_ou_404(sessao, usuario, transacao_id))
+def excluir(transacao_id: int, sessao: Sessao, espaco: EspacoAtual):
+    sessao.delete(buscar_ou_404(sessao, espaco, transacao_id))
     sessao.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)

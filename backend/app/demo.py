@@ -15,8 +15,22 @@ from sqlalchemy.orm import Session
 
 from app.database import SessaoLocal, engine
 from app.financas import resumo_da_fatura, somar_meses
-from app.models import Cartao, Categoria, Conta, Meta, PagamentoFatura, TipoConta, TipoTransacao, Transacao, Usuario
-from app.seed import criar_categorias_padrao, inicializar_banco
+from app.models import (
+    Cartao,
+    Categoria,
+    Conta,
+    Espaco,
+    Membro,
+    Meta,
+    PagamentoFatura,
+    Papel,
+    TipoConta,
+    TipoEspaco,
+    TipoTransacao,
+    Transacao,
+    Usuario,
+)
+from app.seed import criar_espaco, inicializar_banco
 from app.seguranca import gerar_hash
 
 EMAIL = "ryan@imoney.dev"
@@ -32,36 +46,40 @@ def centavos(valor: float) -> Decimal:
     return Decimal(str(round(valor, 2)))
 
 
-def criar_demo(sessao: Session, hoje: date | None = None) -> Usuario:
+def criar_demo(sessao: Session, hoje: date | None = None) -> Espaco:
     hoje = hoje or date.today()
     sorteio = random.Random(2026)  # sempre os mesmos "sorteios": a demo sai igual toda vez
 
     antigo = sessao.scalar(select(Usuario).where(Usuario.email == EMAIL))
     if antigo is not None:
+        # Os espaços de que a demo é dona vão junto, com todos os dados; senão ficariam órfãos
+        donos = select(Membro).where(Membro.usuario_id == antigo.id, Membro.papel == Papel.DONO)
+        for membro in sessao.scalars(donos).all():
+            sessao.delete(membro.espaco)
         sessao.delete(antigo)
         sessao.flush()
 
     usuario = Usuario(nome=NOME, email=EMAIL, senha_hash=gerar_hash(SENHA))
     sessao.add(usuario)
-    criar_categorias_padrao(sessao, usuario)
+    espaco = criar_espaco(sessao, usuario, "Pessoal", TipoEspaco.PESSOAL)
     sessao.flush()
-    categoria = {c.nome: c for c in sessao.scalars(select(Categoria).where(Categoria.usuario_id == usuario.id))}
+    categoria = {c.nome: c for c in sessao.scalars(select(Categoria).where(Categoria.espaco_id == espaco.id))}
 
     # ---------------------------------------------------------- contas e cartões
-    nubank = Conta(usuario=usuario, nome="Nubank", tipo=TipoConta.CORRENTE, saldo_inicial=centavos(2350), cor="#9085e9")
-    inter = Conta(usuario=usuario, nome="Inter", tipo=TipoConta.CORRENTE, saldo_inicial=centavos(800), cor="#d95926")
-    poupanca = Conta(usuario=usuario, nome="Poupança", tipo=TipoConta.POUPANCA, saldo_inicial=centavos(5000), cor="#199e70")
-    carteira = Conta(usuario=usuario, nome="Carteira", tipo=TipoConta.CARTEIRA, saldo_inicial=centavos(400), cor="#8a8a8a")
+    nubank = Conta(espaco=espaco, nome="Nubank", tipo=TipoConta.CORRENTE, saldo_inicial=centavos(2350), cor="#9085e9")
+    inter = Conta(espaco=espaco, nome="Inter", tipo=TipoConta.CORRENTE, saldo_inicial=centavos(800), cor="#d95926")
+    poupanca = Conta(espaco=espaco, nome="Poupança", tipo=TipoConta.POUPANCA, saldo_inicial=centavos(5000), cor="#199e70")
+    carteira = Conta(espaco=espaco, nome="Carteira", tipo=TipoConta.CARTEIRA, saldo_inicial=centavos(400), cor="#8a8a8a")
     cartao_nubank = Cartao(
-        usuario=usuario, nome="Cartão Nubank", limite=centavos(4000), dia_fechamento=3, dia_vencimento=10, cor="#9085e9"
+        espaco=espaco, nome="Cartão Nubank", limite=centavos(4000), dia_fechamento=3, dia_vencimento=10, cor="#9085e9"
     )
     cartao_inter = Cartao(
-        usuario=usuario, nome="Cartão Inter", limite=centavos(2500), dia_fechamento=25, dia_vencimento=5, cor="#d95926"
+        espaco=espaco, nome="Cartão Inter", limite=centavos(2500), dia_fechamento=25, dia_vencimento=5, cor="#d95926"
     )
     sessao.add_all([nubank, inter, poupanca, carteira, cartao_nubank, cartao_inter])
 
     for nome, limite in [("Alimentação", 1100), ("Lazer", 350), ("Transporte", 400), ("Saúde", 250)]:
-        sessao.add(Meta(usuario=usuario, categoria=categoria[nome], limite_mensal=centavos(limite)))
+        sessao.add(Meta(espaco=espaco, categoria=categoria[nome], limite_mensal=centavos(limite)))
     sessao.flush()
 
     # ---------------------------------------------------------- transações mês a mês
@@ -71,7 +89,7 @@ def criar_demo(sessao: Session, hoje: date | None = None) -> Usuario:
             return  # nada de lançamento no futuro na demo
         sessao.add(
             Transacao(
-                usuario=usuario,
+                espaco=espaco,
                 descricao=descricao,
                 valor=centavos(valor),
                 tipo=tipo,
@@ -129,7 +147,7 @@ def criar_demo(sessao: Session, hoje: date | None = None) -> Usuario:
             if fatura.vencimento <= hoje and fatura.restante > 0:
                 sessao.add(
                     PagamentoFatura(
-                        usuario_id=usuario.id,
+                        espaco_id=espaco.id,
                         cartao=cartao,
                         conta=conta,
                         fatura=fatura.mes,
@@ -140,14 +158,14 @@ def criar_demo(sessao: Session, hoje: date | None = None) -> Usuario:
                 sessao.flush()
 
     sessao.commit()
-    return usuario
+    return espaco
 
 
 def principal() -> None:
     inicializar_banco(engine)
     with SessaoLocal() as sessao:
-        usuario = criar_demo(sessao)
-        quantidade = len(usuario.transacoes)
+        espaco = criar_demo(sessao)
+        quantidade = len(espaco.transacoes)
     print(f"Conta de demonstração pronta: {EMAIL} ({quantidade} transações).")
 
 

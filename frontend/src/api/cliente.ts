@@ -3,6 +3,7 @@ import type { Pagina } from "./tipos";
 
 const URL_API = import.meta.env.VITE_API_URL ?? "http://localhost:8000";
 const CHAVE_TOKEN = "imoney:token";
+const CHAVE_ESPACO = "imoney:espaco";
 
 /** Erro "esperado" vindo da API, já com uma mensagem pronta para mostrar na tela. */
 export class ErroApi extends Error {
@@ -38,7 +39,33 @@ export const armazenamento = {
       /* nada a fazer */
     }
   },
+  /** Id do espaço escolhido; sem nenhum, a API usa o pessoal */
+  lerEspaco(): string | null {
+    try {
+      return localStorage.getItem(CHAVE_ESPACO);
+    } catch {
+      return null;
+    }
+  },
+  salvarEspaco(id: number | null) {
+    try {
+      if (id === null) localStorage.removeItem(CHAVE_ESPACO);
+      else localStorage.setItem(CHAVE_ESPACO, String(id));
+    } catch {
+      /* sem armazenamento: o espaço volta a ser o pessoal ao recarregar */
+    }
+  },
 };
+
+/** Login e espaço escolhido vão em toda chamada à API. */
+function cabecalhosDaSessao(base?: HeadersInit): Headers {
+  const cabecalhos = new Headers(base);
+  const token = armazenamento.lerToken();
+  const espaco = armazenamento.lerEspaco();
+  if (token) cabecalhos.set("Authorization", `Bearer ${token}`);
+  if (espaco) cabecalhos.set("X-Espaco", espaco);
+  return cabecalhos;
+}
 
 type ErroDeValidacao = { loc?: (string | number)[]; msg?: string; type?: string };
 
@@ -76,8 +103,7 @@ export async function requisitarLista<T>(caminho: string): Promise<Pagina<T>> {
 
 async function enviar(caminho: string, opcoes: RequestInit): Promise<{ corpo: unknown; resposta: Response }> {
   const token = armazenamento.lerToken();
-  const cabecalhos = new Headers(opcoes.headers);
-  if (token) cabecalhos.set("Authorization", `Bearer ${token}`);
+  const cabecalhos = cabecalhosDaSessao(opcoes.headers);
   if (typeof opcoes.body === "string") cabecalhos.set("Content-Type", "application/json");
 
   let resposta: Response;
@@ -100,10 +126,9 @@ async function enviar(caminho: string, opcoes: RequestInit): Promise<{ corpo: un
 
 /** Baixa um arquivo da API. Precisa do token, então não dá para ser um link comum. */
 export async function baixarArquivo(caminho: string, nome: string): Promise<void> {
-  const token = armazenamento.lerToken();
   let resposta: Response;
   try {
-    resposta = await fetch(URL_API + caminho, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
+    resposta = await fetch(URL_API + caminho, { headers: cabecalhosDaSessao() });
   } catch {
     throw new ErroApi(0, "Sem conexão com o servidor. Confira se a API está rodando.");
   }

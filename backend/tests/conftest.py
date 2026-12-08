@@ -8,11 +8,13 @@ os.environ["IMONEY_DATABASE_URL"] = os.environ.get("IMONEY_TESTE_DATABASE_URL") 
 os.environ["IMONEY_JWT_SEGREDO"] = "segredo-so-dos-testes-com-mais-de-32-bytes"  # para os testes não criarem um .env
 
 import pytest  # noqa: E402
+from alembic import command  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 
 from app.database import Base, engine  # noqa: E402
 from app.main import app  # noqa: E402
 from app.routers.auth import falhas_de_login  # noqa: E402
+from app.seed import config_alembic  # noqa: E402
 
 
 @pytest.fixture
@@ -21,6 +23,8 @@ def banco():
     Aqui as tabelas saem direto dos modelos, que é mais rápido; as migrações têm teste próprio."""
     Base.metadata.drop_all(engine)
     Base.metadata.create_all(engine)
+    # Marca como "já na última migração", senão o app, ao abrir, aplicaria as migrações por cima
+    command.stamp(config_alembic(), "head")
     falhas_de_login.clear()
 
 

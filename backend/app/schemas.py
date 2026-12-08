@@ -6,7 +6,7 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, PlainSerializer, StringConstraints
 
-from app.models import TipoConta, TipoTransacao
+from app.models import Papel, TipoConta, TipoEspaco, TipoTransacao
 
 # Valor em dinheiro: positivo e com no máximo 2 casas decimais.
 # Na resposta em JSON vira número (1234.5) em vez de texto ("1234.50").
@@ -178,7 +178,7 @@ class TransacaoCriar(Entrada):
     data: date
     categoria_id: int
     # De onde saiu (ou para onde foi) o dinheiro: uma conta OU um cartão.
-    # Sem nenhum dos dois, usa a primeira conta da pessoa.
+    # Sem nenhum dos dois, usa a primeira conta do espaço.
     conta_id: int | None = None
     cartao_id: int | None = None
 
@@ -226,6 +226,21 @@ class Token(BaseModel):
     access_token: str
     token_type: str = "bearer"
     usuario: UsuarioSaida
+
+
+# ----------------------------------------------------------------- espaços
+class EspacoCriar(BaseModel):
+    nome: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)] = Field(
+        examples=["Minha Empresa Ltda"]
+    )
+
+
+class EspacoSaida(BaseModel):
+    id: int
+    nome: str
+    tipo: TipoEspaco
+    # O papel de quem pediu a lista: muda o que a tela deixa fazer
+    papel: Papel
 
 
 # ----------------------------------------------------------------- dashboard

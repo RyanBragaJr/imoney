@@ -10,6 +10,7 @@ export function ProvedorAuth({ children }: { children: ReactNode }) {
 
   const sair = useCallback(() => {
     armazenamento.apagarToken();
+    armazenamento.salvarEspaco(null); // quem entrar depois neste navegador começa no próprio espaço
     setUsuario(null);
   }, []);
 

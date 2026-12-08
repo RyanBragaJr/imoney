@@ -12,6 +12,15 @@ export type RespostaToken = {
   usuario: Usuario;
 };
 
+/** Onde ficam os dados: o espaço pessoal ou o de uma empresa. */
+export type Espaco = {
+  id: number;
+  nome: string;
+  tipo: "pessoal" | "empresa";
+  /** O que a pessoa logada pode fazer neste espaço */
+  papel: "dono" | "editor" | "leitor";
+};
+
 export type TipoTransacao = "receita" | "despesa";
 
 export type Categoria = {

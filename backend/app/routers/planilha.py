@@ -15,8 +15,8 @@ from openpyxl.worksheet.worksheet import Worksheet
 from pydantic import ValidationError
 from sqlalchemy import select
 
-from app.dependencias import Sessao, UsuarioAtual
-from app.models import Cartao, Categoria, Conta, Meta, PagamentoFatura, TipoTransacao, Transacao, Usuario
+from app.dependencias import EspacoAtual, Sessao
+from app.models import Cartao, Categoria, Conta, Espaco, Meta, PagamentoFatura, TipoTransacao, Transacao
 from app.routers.transacoes import resolver_origem, validar_categoria
 from app.schemas import LinhaPlanilha, ResultadoImportacao, TransacaoCriar
 
@@ -35,8 +35,8 @@ def texto(valor) -> str:
     return "" if valor is None else str(valor).strip()
 
 
-def do_usuario(sessao: Sessao, usuario: Usuario, modelo):
-    return sessao.scalars(select(modelo).where(modelo.usuario_id == usuario.id).order_by(modelo.id)).all()
+def do_espaco(sessao: Sessao, espaco: Espaco, modelo):
+    return sessao.scalars(select(modelo).where(modelo.espaco_id == espaco.id).order_by(modelo.id)).all()
 
 
 # ------------------------------------------------------------------ escrever
@@ -75,15 +75,15 @@ def nome_da_origem(transacao: Transacao) -> str:
 
 
 @router.get("/modelo", response_class=Response)
-def baixar_modelo(sessao: Sessao, usuario: UsuarioAtual):
+def baixar_modelo(sessao: Sessao, espaco: EspacoAtual):
     """Planilha em branco para preencher no Excel, com listas das suas categorias, contas e cartões."""
     planilha = Workbook()
     planilha.remove(planilha.active)
     aba = nova_aba(planilha, "Transações", COLUNAS, [])
 
-    categorias = sorted({c.nome for c in do_usuario(sessao, usuario, Categoria)})
-    origens = [c.nome for c in do_usuario(sessao, usuario, Conta)]
-    origens += [c.nome + SUFIXO_CARTAO for c in do_usuario(sessao, usuario, Cartao)]
+    categorias = sorted({c.nome for c in do_espaco(sessao, espaco, Categoria)})
+    origens = [c.nome for c in do_espaco(sessao, espaco, Conta)]
+    origens += [c.nome + SUFIXO_CARTAO for c in do_espaco(sessao, espaco, Cartao)]
     listas = nova_aba(
         planilha, "Listas", ["Tipo", "Categoria", "Conta ou cartão"], zip_longest(["receita", "despesa"], categorias, origens)
     )
@@ -108,12 +108,12 @@ def baixar_modelo(sessao: Sessao, usuario: UsuarioAtual):
 
 
 @router.get("/backup", response_class=Response)
-def baixar_meus_dados(sessao: Sessao, usuario: UsuarioAtual):
+def baixar_meus_dados(sessao: Sessao, espaco: EspacoAtual):
     """Tudo o que você guardou no IMoney, uma aba por assunto. A aba Transações volta pelo importar."""
     planilha = Workbook()
     planilha.remove(planilha.active)
     transacoes = sessao.scalars(
-        select(Transacao).where(Transacao.usuario_id == usuario.id).order_by(Transacao.data, Transacao.id)
+        select(Transacao).where(Transacao.espaco_id == espaco.id).order_by(Transacao.data, Transacao.id)
     ).all()
     nova_aba(
         planilha,
@@ -125,31 +125,31 @@ def baixar_meus_dados(sessao: Sessao, usuario: UsuarioAtual):
         planilha,
         "Categorias",
         ["Nome", "Tipo", "Cor", "Ícone"],
-        ([c.nome, c.tipo.value, c.cor, c.icone] for c in do_usuario(sessao, usuario, Categoria)),
+        ([c.nome, c.tipo.value, c.cor, c.icone] for c in do_espaco(sessao, espaco, Categoria)),
     )
     nova_aba(
         planilha,
         "Contas",
         ["Nome", "Tipo", "Saldo inicial", "Cor"],
-        ([c.nome, c.tipo.value, c.saldo_inicial, c.cor] for c in do_usuario(sessao, usuario, Conta)),
+        ([c.nome, c.tipo.value, c.saldo_inicial, c.cor] for c in do_espaco(sessao, espaco, Conta)),
     )
     nova_aba(
         planilha,
         "Cartões",
         ["Nome", "Limite", "Dia de fechamento", "Dia de vencimento", "Cor"],
-        ([c.nome, c.limite, c.dia_fechamento, c.dia_vencimento, c.cor] for c in do_usuario(sessao, usuario, Cartao)),
+        ([c.nome, c.limite, c.dia_fechamento, c.dia_vencimento, c.cor] for c in do_espaco(sessao, espaco, Cartao)),
     )
     nova_aba(
         planilha,
         "Metas",
         ["Categoria", "Limite por mês"],
-        ([m.categoria.nome, m.limite_mensal] for m in do_usuario(sessao, usuario, Meta)),
+        ([m.categoria.nome, m.limite_mensal] for m in do_espaco(sessao, espaco, Meta)),
     )
     nova_aba(
         planilha,
         "Pagamentos de fatura",
         ["Cartão", "Fatura", "Conta", "Valor", "Data"],
-        ([p.cartao.nome, p.fatura, p.conta.nome, p.valor, p.data] for p in do_usuario(sessao, usuario, PagamentoFatura)),
+        ([p.cartao.nome, p.fatura, p.conta.nome, p.valor, p.data] for p in do_espaco(sessao, espaco, PagamentoFatura)),
     )
     return enviar_planilha(planilha, f"imoney-meus-dados-{date.today().isoformat()}.xlsx")
 
@@ -228,7 +228,7 @@ def mostrar(valor) -> str:
     return texto(valor)
 
 
-def montar_transacao(sessao: Sessao, usuario: Usuario, celulas: tuple, categorias: dict, origens: dict) -> Transacao:
+def montar_transacao(sessao: Sessao, espaco: Espaco, celulas: tuple, categorias: dict, origens: dict) -> Transacao:
     """Transforma uma linha em transação (ainda fora do banco), com as mesmas regras do cadastro manual."""
     data, descricao, valor, tipo, categoria, origem = (list(celulas) + [None] * 6)[:6]
     if texto(tipo).lower() not in ("receita", "despesa"):
@@ -251,8 +251,8 @@ def montar_transacao(sessao: Sessao, usuario: Usuario, celulas: tuple, categoria
         dados = TransacaoCriar(
             descricao=texto(descricao), valor=ler_valor(valor), tipo=tipo, data=ler_data(data), categoria_id=escolhida.id
         )
-        validar_categoria(sessao, usuario, escolhida.id, tipo)
-        conta_id, cartao_id = resolver_origem(sessao, usuario, tipo, conta_id, cartao_id)
+        validar_categoria(sessao, espaco, escolhida.id, tipo)
+        conta_id, cartao_id = resolver_origem(sessao, espaco, tipo, conta_id, cartao_id)
     except HTTPException as erro:
         raise ValueError(erro.detail) from None
     except ValidationError as erro:
@@ -264,7 +264,7 @@ def montar_transacao(sessao: Sessao, usuario: Usuario, celulas: tuple, categoria
             }.get(campo, "Confira esta linha")
         ) from None
     campos = dados.model_dump(exclude={"conta_id", "cartao_id"})
-    return Transacao(**campos, conta_id=conta_id, cartao_id=cartao_id, usuario_id=usuario.id)
+    return Transacao(**campos, conta_id=conta_id, cartao_id=cartao_id, espaco_id=espaco.id)
 
 
 def chave(transacao: Transacao) -> tuple:
@@ -281,7 +281,7 @@ def chave(transacao: Transacao) -> tuple:
 
 
 @router.post("/importar", response_model=ResultadoImportacao)
-def importar(arquivo: UploadFile, sessao: Sessao, usuario: UsuarioAtual, confirmar: bool = False):
+def importar(arquivo: UploadFile, sessao: Sessao, espaco: EspacoAtual, confirmar: bool = False):
     """Lê uma planilha .xlsx ou .csv no layout do modelo. Sem `confirmar`, só devolve a prévia com o erro
     de cada linha. Com `confirmar=true`, importa tudo de uma vez; se alguma linha tiver erro, não importa nada.
     Linhas iguais a transações que já estão no IMoney são puladas, então importar duas vezes não duplica."""
@@ -304,12 +304,12 @@ def importar(arquivo: UploadFile, sessao: Sessao, usuario: UsuarioAtual, confirm
             status.HTTP_422_UNPROCESSABLE_CONTENT, f"A planilha passa de {MAX_LINHAS} linhas. Divida em arquivos menores."
         )
 
-    # Só as categorias, contas e cartões da própria pessoa entram na busca pelo nome
+    # Só as categorias, contas e cartões do próprio espaço entram na busca pelo nome
     categorias: dict[str, list[Categoria]] = {}
-    for categoria in do_usuario(sessao, usuario, Categoria):
+    for categoria in do_espaco(sessao, espaco, Categoria):
         categorias.setdefault(categoria.nome.lower(), []).append(categoria)
-    origens = {conta.nome.lower(): (conta.id, None) for conta in do_usuario(sessao, usuario, Conta)}
-    for cartao in do_usuario(sessao, usuario, Cartao):
+    origens = {conta.nome.lower(): (conta.id, None) for conta in do_espaco(sessao, espaco, Conta)}
+    for cartao in do_espaco(sessao, espaco, Cartao):
         origens[(cartao.nome + SUFIXO_CARTAO).lower()] = (None, cartao.id)
         origens.setdefault(cartao.nome.lower(), (None, cartao.id))
 
@@ -318,7 +318,7 @@ def importar(arquivo: UploadFile, sessao: Sessao, usuario: UsuarioAtual, confirm
     for numero, celulas in dados:
         linha = LinhaPlanilha(linha=numero, celulas=[mostrar(v) for v in (list(celulas) + [None] * 6)[:6]])
         try:
-            validas.append((linha, montar_transacao(sessao, usuario, celulas, categorias, origens)))
+            validas.append((linha, montar_transacao(sessao, espaco, celulas, categorias, origens)))
         except ValueError as erro:
             linha.erro = str(erro)
         resultado.append(linha)
@@ -328,7 +328,7 @@ def importar(arquivo: UploadFile, sessao: Sessao, usuario: UsuarioAtual, confirm
         ja_existem = {
             chave(t)
             for t in sessao.scalars(
-                select(Transacao).where(Transacao.usuario_id == usuario.id, Transacao.data.between(min(datas), max(datas)))
+                select(Transacao).where(Transacao.espaco_id == espaco.id, Transacao.data.between(min(datas), max(datas)))
             )
         }
         for linha, transacao in validas:
