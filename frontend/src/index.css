@@ -2481,3 +2481,19 @@ a.legenda-linha:hover {
     min-width: 0;
   }
 }
+
+/* ---------- Membros de uma empresa ---------- */
+.acoes-membro {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.acoes-membro select {
+  height: 34px;
+  padding: 0 8px;
+  border: 1px solid var(--borda);
+  border-radius: 10px;
+  background: var(--superficie-2);
+  color: var(--texto);
+}

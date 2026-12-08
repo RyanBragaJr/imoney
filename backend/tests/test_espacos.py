@@ -3,7 +3,7 @@
 from sqlalchemy import func, select
 
 from app.database import SessaoLocal
-from app.models import Categoria, Membro, Papel
+from app.models import Categoria
 
 
 def test_cadastro_ja_cria_o_espaco_pessoal(cliente):
@@ -41,10 +41,8 @@ def test_espaco_de_outra_pessoa_nao_aparece(cliente, outro_cliente):
 
 def test_leitor_so_ve(cliente, outro_cliente):
     empresa = cliente.post("/espacos", json={"nome": "Empresa da Ana"}).json()
-    bruno = outro_cliente.get("/auth/eu").json()["id"]
-    with SessaoLocal() as sessao:  # o convite por e-mail é a próxima parte; aqui o membro entra direto
-        sessao.add(Membro(espaco_id=empresa["id"], usuario_id=bruno, papel=Papel.LEITOR))
-        sessao.commit()
+    novo = cliente.post(f"/espacos/{empresa['id']}/membros", json={"email": "bruno@email.com", "papel": "leitor"})
+    assert novo.status_code == 201
     na_empresa = {"X-Espaco": str(empresa["id"])}
 
     assert [e["papel"] for e in outro_cliente.get("/espacos").json()] == ["dono", "leitor"]
@@ -65,3 +63,60 @@ def test_excluir_empresa_apaga_os_dados_dela(cliente):
     with SessaoLocal() as sessao:
         assert sessao.scalar(select(func.count()).where(Categoria.espaco_id == empresa["id"])) == 0
     assert len(cliente.get("/contas").json()) == 1  # o pessoal continua intacto
+
+
+def test_dono_adiciona_membro_pelo_email(cliente, outro_cliente):
+    empresa = cliente.post("/espacos", json={"nome": "Empresa da Ana"}).json()
+    membros = f"/espacos/{empresa['id']}/membros"
+
+    # O e-mail vale com qualquer caixa; sem papel, entra como editor
+    novo = cliente.post(membros, json={"email": "Bruno@Email.com"})
+    assert novo.status_code == 201
+    assert (novo.json()["nome"], novo.json()["papel"]) == ("Bruno", "editor")
+    assert [(m["nome"], m["papel"]) for m in outro_cliente.get(membros).json()] == [("Ana", "dono"), ("Bruno", "editor")]
+
+    # O editor lança no espaço da empresa, mas não mexe em quem participa
+    na_empresa = {"X-Espaco": str(empresa["id"])}
+    assert outro_cliente.post("/contas", json={"nome": "Banco"}, headers=na_empresa).status_code == 201
+    assert outro_cliente.post(membros, json={"email": "ana@email.com"}).status_code == 403
+
+    assert cliente.post(membros, json={"email": "bruno@email.com"}).status_code == 409
+    assert cliente.post(membros, json={"email": "ninguem@email.com"}).status_code == 404
+    assert cliente.post(membros, json={"email": "bruno@email.com", "papel": "dono"}).status_code == 422
+    pessoal = cliente.get("/espacos").json()[0]["id"]
+    assert cliente.post(f"/espacos/{pessoal}/membros", json={"email": "bruno@email.com"}).status_code == 409
+
+
+def test_quem_nao_e_membro_nao_ve_os_membros(cliente, outro_cliente):
+    empresa = cliente.post("/espacos", json={"nome": "Empresa da Ana"}).json()
+    assert outro_cliente.get(f"/espacos/{empresa['id']}/membros").status_code == 404
+    assert outro_cliente.post(f"/espacos/{empresa['id']}/membros", json={"email": "bruno@email.com"}).status_code == 404
+
+
+def test_dono_muda_o_papel_e_tira_membros(cliente, outro_cliente):
+    empresa = cliente.post("/espacos", json={"nome": "Empresa da Ana"}).json()
+    membros = f"/espacos/{empresa['id']}/membros"
+    bruno = cliente.post(membros, json={"email": "bruno@email.com"}).json()["usuario_id"]
+    ana = cliente.get("/auth/eu").json()["id"]
+    na_empresa = {"X-Espaco": str(empresa["id"])}
+    outro_cliente.post("/contas", json={"nome": "Conta do Bruno"}, headers=na_empresa)
+
+    assert cliente.patch(f"{membros}/{bruno}", json={"papel": "leitor"}).json()["papel"] == "leitor"
+    assert outro_cliente.post("/contas", json={"nome": "Outra"}, headers=na_empresa).status_code == 403
+    assert outro_cliente.patch(f"{membros}/{bruno}", json={"papel": "editor"}).status_code == 403
+    assert cliente.patch(f"{membros}/{ana}", json={"papel": "leitor"}).status_code == 409
+
+    assert cliente.delete(f"{membros}/{ana}").status_code == 409  # o dono não sai
+    assert cliente.delete(f"{membros}/{bruno}").status_code == 204
+    assert outro_cliente.get("/contas", headers=na_empresa).status_code == 404
+    # O que o Bruno lançou é da empresa e fica
+    assert "Conta do Bruno" in [c["nome"] for c in cliente.get("/contas", headers=na_empresa).json()]
+
+
+def test_membro_pode_sair_sozinho(cliente, outro_cliente):
+    empresa = cliente.post("/espacos", json={"nome": "Empresa da Ana"}).json()
+    membros = f"/espacos/{empresa['id']}/membros"
+    bruno = cliente.post(membros, json={"email": "bruno@email.com", "papel": "leitor"}).json()["usuario_id"]
+
+    assert outro_cliente.delete(f"{membros}/{bruno}").status_code == 204  # leitor também pode sair
+    assert len(outro_cliente.get("/espacos").json()) == 1

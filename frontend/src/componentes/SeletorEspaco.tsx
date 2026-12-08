@@ -6,14 +6,18 @@ import type { Espaco } from "../api/tipos";
 import { useApi } from "../api/useApi";
 import { useApp } from "../app/useApp";
 import { Folha } from "./Folha";
+import { FolhaMembros } from "./FolhaMembros";
 
+// Opções do seletor que abrem uma folha em vez de trocar de espaço
 const NOVO = "novo";
+const MEMBROS = "membros";
 
 /** Escolhe se o app mostra o espaço pessoal ou o de uma empresa. Ao trocar, as telas buscam tudo de novo. */
 export function SeletorEspaco() {
   const { avisarMudanca } = useApp();
   const { dados: espacos, carregando } = useApi<Espaco[]>("/espacos");
   const [criando, setCriando] = useState(false);
+  const [vendoMembros, setVendoMembros] = useState(false);
   // Lido a cada desenho: trocar de espaço muda a "versão" do app, que desenha este componente de novo
   const salvo = armazenamento.lerEspaco();
   const atual = espacos?.find((e) => String(e.id) === salvo) ?? espacos?.[0];
@@ -33,6 +37,12 @@ export function SeletorEspaco() {
     avisarMudanca();
   }
 
+  function escolher(valor: string) {
+    if (valor === NOVO) setCriando(true);
+    else if (valor === MEMBROS) setVendoMembros(true);
+    else trocar(Number(valor));
+  }
+
   const Icone = atual?.tipo === "empresa" ? Building2 : User;
   return (
     <>
@@ -42,17 +52,19 @@ export function SeletorEspaco() {
           aria-label="Espaço"
           value={atual?.id ?? ""}
           disabled={!espacos}
-          onChange={(e) => (e.target.value === NOVO ? setCriando(true) : trocar(Number(e.target.value)))}
+          onChange={(e) => escolher(e.target.value)}
         >
           {espacos?.map((e) => (
             <option key={e.id} value={e.id}>
               {e.nome}
             </option>
           ))}
+          {atual?.tipo === "empresa" && <option value={MEMBROS}>Membros de {atual.nome}</option>}
           <option value={NOVO}>+ Nova empresa</option>
         </select>
       </label>
       <FolhaNovaEmpresa aberta={criando} aoFechar={() => setCriando(false)} aoCriar={trocar} />
+      <FolhaMembros espaco={atual} aberta={vendoMembros} aoFechar={() => setVendoMembros(false)} />
     </>
   );
 }

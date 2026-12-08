@@ -243,6 +243,26 @@ class EspacoSaida(BaseModel):
     papel: Papel
 
 
+# Dono só existe um, o que criou o espaço; os outros entram como editor ou leitor
+PapelDeMembro = Literal["editor", "leitor"]
+
+
+class MembroAdicionar(BaseModel):
+    email: EmailStr = Field(examples=["socia@email.com"])
+    papel: PapelDeMembro = "editor"
+
+
+class MembroAlterar(BaseModel):
+    papel: PapelDeMembro
+
+
+class MembroSaida(BaseModel):
+    usuario_id: int
+    nome: str
+    email: str
+    papel: Papel
+
+
 # ----------------------------------------------------------------- dashboard
 class Resumo(BaseModel):
     mes: str

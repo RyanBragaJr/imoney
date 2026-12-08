@@ -21,6 +21,16 @@ export type Espaco = {
   papel: "dono" | "editor" | "leitor";
 };
 
+/** Dono só há um, quem criou; os outros entram como editor (lança e edita) ou leitor (só vê). */
+export type PapelMembro = "editor" | "leitor";
+
+export type Membro = {
+  usuario_id: number;
+  nome: string;
+  email: string;
+  papel: Espaco["papel"];
+};
+
 export type TipoTransacao = "receita" | "despesa";
 
 export type Categoria = {

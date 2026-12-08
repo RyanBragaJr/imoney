@@ -26,7 +26,7 @@
   - baixar um modelo com listas das suas categorias e contas;
   - importar `.xlsx` ou `.csv` com prévia linha a linha antes de gravar;
   - baixar todos os seus dados.
-- **Pessoal e empresa:** cada pessoa tem o seu espaço pessoal e pode criar o de uma empresa, que começa com categorias de empresa (vendas, fornecedores, impostos...). Os dados de cada espaço ficam separados, e um seletor no menu troca de um para o outro.
+- **Pessoal e empresa:** cada pessoa tem o seu espaço pessoal e pode criar o de uma empresa, que começa com categorias de empresa (vendas, fornecedores, impostos...). Os dados de cada espaço ficam separados, e um seletor no menu troca de um para o outro. O dono da empresa chama outras pessoas pelo e-mail, como **editor** (lança e edita) ou **leitor** (só vê).
 - **Privacidade na tela:** um "olhinho" esconde os valores quando tem alguém do lado.
 
 | Transações | Cartões de crédito |
@@ -62,7 +62,7 @@ npm run dev
 
 ```bash
 cd backend
-uv run pytest     # 110 testes, num SQLite em memória
+uv run pytest     # 114 testes, num SQLite em memória
 ```
 
 O CI roda a mesma suíte também num **MySQL 8.4**, além do lint e build do site e do build das imagens Docker. Para rodar no MySQL localmente, aponte `IMONEY_TESTE_DATABASE_URL` para um banco **só de teste**, porque cada teste apaga as tabelas.
