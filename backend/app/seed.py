@@ -1,9 +1,12 @@
 """Criação das tabelas e do que toda conta nova já ganha (categorias e uma carteira)."""
 
-from sqlalchemy import Engine
+from pathlib import Path
+
+from alembic import command
+from alembic.config import Config
+from sqlalchemy import Engine, inspect
 from sqlalchemy.orm import Session
 
-from app.database import Base
 from app.models import Categoria, Conta, TipoConta, TipoTransacao, Usuario
 
 RECEITA, DESPESA = TipoTransacao.RECEITA, TipoTransacao.DESPESA
@@ -25,8 +28,16 @@ CATEGORIAS_PADRAO = [
 
 
 def inicializar_banco(engine: Engine) -> None:
-    """Cria as tabelas que ainda não existem."""
-    Base.metadata.create_all(engine)
+    """Aplica as migrações que faltam (em migracoes/versions), sem perder o que já está no banco."""
+    alembic = Config()
+    alembic.set_main_option("script_location", str(Path(__file__).parent.parent / "migracoes"))
+    with engine.connect() as conexao:  # cada migração confirma sozinha (migracoes/env.py)
+        alembic.attributes["connection"] = conexao
+        tabelas = inspect(conexao).get_table_names()
+        # Banco criado antes do Alembic: já tem o esquema da 0001, então só marca e segue dali
+        if "usuarios" in tabelas and "alembic_version" not in tabelas:
+            command.stamp(alembic, "0001")
+        command.upgrade(alembic, "head")
 
 
 def criar_categorias_padrao(sessao: Session, usuario: Usuario) -> None:

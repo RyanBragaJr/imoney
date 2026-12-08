@@ -11,14 +11,14 @@ from fastapi.testclient import TestClient  # noqa: E402
 from app.database import Base, engine  # noqa: E402
 from app.main import app  # noqa: E402
 from app.routers.auth import falhas_de_login  # noqa: E402
-from app.seed import inicializar_banco  # noqa: E402
 
 
 @pytest.fixture
 def banco():
-    """Cada teste começa com o banco zerado (e sem tentativas de login erradas guardadas)."""
+    """Cada teste começa com o banco zerado (e sem tentativas de login erradas guardadas).
+    Aqui as tabelas saem direto dos modelos, que é mais rápido; as migrações têm teste próprio."""
     Base.metadata.drop_all(engine)
-    inicializar_banco(engine)
+    Base.metadata.create_all(engine)
     falhas_de_login.clear()
 
 
