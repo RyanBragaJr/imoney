@@ -1,4 +1,19 @@
+import secrets
+
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+def criar_segredo() -> str:
+    """Sem IMONEY_JWT_SEGREDO, cria uma chave aleatória e guarda no .env (que fica fora do git).
+
+    Assim nunca existe uma chave conhecida escrita no código, e os logins continuam valendo
+    quando a API reinicia.
+    """
+    segredo = secrets.token_urlsafe(48)
+    with open(".env", "a", encoding="utf-8") as arquivo:
+        arquivo.write(f"\nIMONEY_JWT_SEGREDO={segredo}\n")
+    return segredo
 
 
 class Configuracoes(BaseSettings):
@@ -13,10 +28,12 @@ class Configuracoes(BaseSettings):
     database_url: str = "sqlite:///./imoney.db"
     cors_origens: list[str] = ["http://localhost:5173"]
 
-    # Chave que assina os tokens de login. Em produção, defina IMONEY_JWT_SEGREDO
-    # com um texto longo e aleatório (ex.: python -c "import secrets; print(secrets.token_urlsafe(48))")
-    jwt_segredo: str = "segredo-de-desenvolvimento-troque-em-producao"
+    # Chave que assina os tokens de login. Se não for definida, uma aleatória é criada no .env
+    jwt_segredo: str = Field(default_factory=criar_segredo)
     jwt_minutos: int = 60 * 24  # o login vale por 1 dia
+
+    # Hospedado só para você? IMONEY_CADASTRO_ABERTO=false impede que outras pessoas criem conta
+    cadastro_aberto: bool = True
 
 
 config = Configuracoes()

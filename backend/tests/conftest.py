@@ -3,20 +3,23 @@ import os
 # Os testes usam um banco SQLite em memória: rápido e sem mexer no banco de verdade.
 # Precisa ser definido antes de importar o app, que lê a configuração ao carregar.
 os.environ["IMONEY_DATABASE_URL"] = "sqlite://"
+os.environ["IMONEY_JWT_SEGREDO"] = "segredo-so-dos-testes-com-mais-de-32-bytes"  # para os testes não criarem um .env
 
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 
 from app.database import Base, engine  # noqa: E402
 from app.main import app  # noqa: E402
+from app.routers.auth import falhas_de_login  # noqa: E402
 from app.seed import inicializar_banco  # noqa: E402
 
 
 @pytest.fixture
 def banco():
-    """Cada teste começa com o banco zerado."""
+    """Cada teste começa com o banco zerado (e sem tentativas de login erradas guardadas)."""
     Base.metadata.drop_all(engine)
     inicializar_banco(engine)
+    falhas_de_login.clear()
 
 
 def cadastrar(cliente: TestClient, nome: str, email: str, senha: str = "senha-de-teste") -> dict:
