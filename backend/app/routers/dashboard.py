@@ -10,8 +10,8 @@ from sqlalchemy import case, extract, func, select
 
 from app.dependencias import EspacoAtual, Sessao
 from app.financas import saldos_das_contas
-from app.models import Categoria, TipoTransacao, Transacao
-from app.schemas import ContasPendentes, Resumo, TotalDoMes, TotalPorCategoria, TotaisPendentes
+from app.models import Categoria, Espaco, TipoTransacao, Transacao
+from app.schemas import ContasPendentes, Dre, LinhaDre, Resumo, TotalDoMes, TotalPorCategoria, TotaisPendentes
 
 router = APIRouter(prefix="/dashboard", tags=["Dashboard"])
 
@@ -142,6 +142,51 @@ def evolucao(
         receitas, despesas = por_mes.get((ano, numero), (ZERO, ZERO))
         resultado.append(TotalDoMes(mes=f"{ano:04d}-{numero:02d}", receitas=receitas, despesas=despesas, saldo=receitas - despesas))
     return resultado
+
+
+def montar_dre(sessao: Sessao, espaco: Espaco, ano: int) -> Dre:
+    """Receitas e despesas do ano por categoria e mês, somadas no banco. Conta pela data do lançamento
+    (regime de competência), pago ou não, como o resto do painel."""
+    mes_col = extract("month", Transacao.data)
+    linhas = sessao.execute(
+        select(Transacao.tipo, Categoria.id, Categoria.nome, mes_col, func.sum(Transacao.valor))
+        .join(Categoria, Transacao.categoria_id == Categoria.id)
+        .where(Transacao.espaco_id == espaco.id, Transacao.data.between(date(ano, 1, 1), date(ano, 12, 31)))
+        .group_by(Transacao.tipo, Categoria.id, Categoria.nome, mes_col)
+    ).all()
+    por_tipo: dict[TipoTransacao, dict[int, tuple[str, list[Decimal]]]] = {tipo: {} for tipo in TipoTransacao}
+    for tipo, categoria_id, nome, mes, soma in linhas:
+        por_tipo[tipo].setdefault(categoria_id, (nome, [ZERO] * 12))[1][int(mes) - 1] = dinheiro(soma)
+
+    def linha(nome: str, meses: list[Decimal]) -> LinhaDre:
+        return LinhaDre(nome=nome, meses=meses, total=sum(meses, ZERO))
+
+    def categorias(tipo: TipoTransacao) -> list[LinhaDre]:
+        return sorted((linha(nome, meses) for nome, meses in por_tipo[tipo].values()), key=lambda l: (-l.total, l.nome))
+
+    def somar(nome: str, parcelas: list[LinhaDre]) -> LinhaDre:
+        return linha(nome, [sum((parcela.meses[i] for parcela in parcelas), ZERO) for i in range(12)])
+
+    receitas, despesas = categorias(TipoTransacao.RECEITA), categorias(TipoTransacao.DESPESA)
+    receita_bruta, total_despesas = somar("Receita bruta", receitas), somar("(−) Despesas", despesas)
+    return Dre(
+        ano=ano,
+        receita_bruta=receita_bruta,
+        receitas=receitas,
+        total_despesas=total_despesas,
+        despesas=despesas,
+        resultado=linha("(=) Resultado", [r - d for r, d in zip(receita_bruta.meses, total_despesas.meses)]),
+    )
+
+
+@router.get("/dre", response_model=Dre)
+def dre(
+    sessao: Sessao,
+    espaco: EspacoAtual,
+    ano: Annotated[int | None, Query(ge=2000, le=2100, description="Ano (padrão: o atual)")] = None,
+):
+    """DRE simplificada: receita bruta, despesas por categoria e o resultado, mês a mês."""
+    return montar_dre(sessao, espaco, ano or date.today().year)
 
 
 @router.get("/pendentes", response_model=ContasPendentes)

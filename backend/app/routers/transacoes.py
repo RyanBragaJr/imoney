@@ -4,7 +4,7 @@ from typing import Annotated
 from fastapi import APIRouter, HTTPException, Query, Response, status
 from sqlalchemy import func, or_, select
 
-from app.dependencias import EspacoAtual, Sessao
+from app.dependencias import EspacoAtual, Sessao, UsuarioAtual
 from app.models import Cartao, Categoria, Conta, Espaco, TipoTransacao, Transacao
 from app.schemas import TransacaoAtualizar, TransacaoCriar, TransacaoSaida
 
@@ -120,11 +120,13 @@ def obter(transacao_id: int, sessao: Sessao, espaco: EspacoAtual):
 
 
 @router.post("", response_model=TransacaoSaida, status_code=status.HTTP_201_CREATED)
-def criar(dados: TransacaoCriar, sessao: Sessao, espaco: EspacoAtual):
+def criar(dados: TransacaoCriar, sessao: Sessao, espaco: EspacoAtual, usuario: UsuarioAtual):
     validar_categoria(sessao, espaco, dados.categoria_id, dados.tipo)
     conta_id, cartao_id = resolver_origem(sessao, espaco, dados.tipo, dados.conta_id, dados.cartao_id)
     campos = dados.model_dump(exclude={"conta_id", "cartao_id"})
-    transacao = Transacao(**campos, conta_id=conta_id, cartao_id=cartao_id, espaco_id=espaco.id)
+    transacao = Transacao(
+        **campos, conta_id=conta_id, cartao_id=cartao_id, espaco_id=espaco.id, criado_por_id=usuario.id
+    )
     conferir_pendente(transacao)
     sessao.add(transacao)
     sessao.commit()

@@ -7,16 +7,20 @@ from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
 from itertools import islice, zip_longest
 
-from fastapi import APIRouter, HTTPException, Response, UploadFile, status
+from typing import Annotated
+
+from fastapi import APIRouter, HTTPException, Query, Response, UploadFile, status
 from openpyxl import Workbook, load_workbook
-from openpyxl.styles import Font
+from openpyxl.styles import Alignment, Font
+from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.datavalidation import DataValidation
 from openpyxl.worksheet.worksheet import Worksheet
 from pydantic import ValidationError
 from sqlalchemy import select
 
-from app.dependencias import EspacoAtual, Sessao
+from app.dependencias import EspacoAtual, Sessao, UsuarioAtual
 from app.models import Cartao, Categoria, Conta, Espaco, Meta, PagamentoFatura, TipoTransacao, Transacao
+from app.routers.dashboard import montar_dre
 from app.routers.transacoes import resolver_origem, validar_categoria
 from app.schemas import LinhaPlanilha, ResultadoImportacao, TransacaoCriar
 
@@ -40,6 +44,7 @@ def do_espaco(sessao: Sessao, espaco: Espaco, modelo):
 
 
 # ------------------------------------------------------------------ escrever
+MESES_CURTOS = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"]
 def nova_aba(planilha: Workbook, titulo: str, cabecalho: list[str], linhas) -> Worksheet:
     aba = planilha.create_sheet(titulo)
     aba.append(cabecalho)
@@ -155,6 +160,41 @@ def baixar_meus_dados(sessao: Sessao, espaco: EspacoAtual):
 
 
 # ------------------------------------------------------------------ ler
+@router.get("/dre", response_class=Response)
+def baixar_dre(
+    sessao: Sessao,
+    espaco: EspacoAtual,
+    ano: Annotated[int | None, Query(ge=2000, le=2100, description="Ano (padrão: o atual)")] = None,
+):
+    """A DRE do ano para o Excel (ou para o contador): uma linha por categoria, uma coluna por mês."""
+    dre = montar_dre(sessao, espaco, ano or date.today().year)
+    linhas, totais = [], []
+    for total, categorias in ((dre.receita_bruta, dre.receitas), (dre.total_despesas, dre.despesas)):
+        totais.append(len(linhas))
+        linhas += [[linha.nome, *linha.meses, linha.total] for linha in (total, *categorias)]
+    totais.append(len(linhas))
+    linhas.append([dre.resultado.nome, *dre.resultado.meses, dre.resultado.total])
+    receita = [*dre.receita_bruta.meses, dre.receita_bruta.total]
+    resultado = [*dre.resultado.meses, dre.resultado.total]
+    linhas.append(["Margem", *((r / b).quantize(Decimal("0.0001")) if b else None for r, b in zip(resultado, receita))])
+
+    planilha = Workbook()
+    planilha.remove(planilha.active)
+    aba = nova_aba(planilha, f"DRE {dre.ano}", ["", *MESES_CURTOS, "Total"], linhas)
+    for indice, linha in enumerate(aba.iter_rows(min_row=2)):
+        if indice in totais:
+            for celula in linha:
+                celula.font = Font(bold=True)
+        elif indice < len(linhas) - 1:
+            linha[0].alignment = Alignment(indent=1)  # categoria, debaixo do seu total
+    for celula in aba[aba.max_row][1:]:
+        celula.number_format = "0.0%"
+    aba.column_dimensions["A"].width = 28
+    for coluna in range(2, aba.max_column + 1):
+        aba.column_dimensions[get_column_letter(coluna)].width = 12
+    return enviar_planilha(planilha, f"imoney-dre-{dre.ano}.xlsx")
+
+
 def decodificar(conteudo: bytes) -> str:
     try:
         return conteudo.decode("utf-8-sig")
@@ -281,7 +321,7 @@ def chave(transacao: Transacao) -> tuple:
 
 
 @router.post("/importar", response_model=ResultadoImportacao)
-def importar(arquivo: UploadFile, sessao: Sessao, espaco: EspacoAtual, confirmar: bool = False):
+def importar(arquivo: UploadFile, sessao: Sessao, espaco: EspacoAtual, usuario: UsuarioAtual, confirmar: bool = False):
     """Lê uma planilha .xlsx ou .csv no layout do modelo. Sem `confirmar`, só devolve a prévia com o erro
     de cada linha. Com `confirmar=true`, importa tudo de uma vez; se alguma linha tiver erro, não importa nada.
     Linhas iguais a transações que já estão no IMoney são puladas, então importar duas vezes não duplica."""
@@ -340,6 +380,8 @@ def importar(arquivo: UploadFile, sessao: Sessao, espaco: EspacoAtual, confirmar
     if confirmar:
         if com_erro:
             raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Corrija as linhas com erro antes de importar.")
+        for transacao in novas:
+            transacao.criado_por_id = usuario.id
         sessao.add_all(novas)
         sessao.commit()
         importadas = len(novas)

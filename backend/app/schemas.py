@@ -201,6 +201,13 @@ class TransacaoAtualizar(Entrada):
     contraparte: TextoOpcional = None
 
 
+class QuemLancou(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    nome: str
+
+
 class TransacaoSaida(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -214,6 +221,7 @@ class TransacaoSaida(BaseModel):
     cartao: CartaoResumo | None
     pago: bool
     contraparte: str | None
+    criado_por: QuemLancou | None
 
 
 # ----------------------------------------------------------------- usuários e login
@@ -279,6 +287,23 @@ class TotaisPendentes(BaseModel):
     quantidade_vencida: int
     proximos_7_dias: ValorSaida  # de hoje até daqui a 7 dias
     total: ValorSaida
+
+
+class LinhaDre(BaseModel):
+    nome: str
+    meses: list[ValorSaida]  # janeiro a dezembro
+    total: ValorSaida
+
+
+class Dre(BaseModel):
+    """DRE simplificada do ano: receitas e despesas por categoria (a maior primeiro) e o resultado."""
+
+    ano: int
+    receita_bruta: LinhaDre
+    receitas: list[LinhaDre]
+    total_despesas: LinhaDre
+    despesas: list[LinhaDre]
+    resultado: LinhaDre
 
 
 class ContasPendentes(BaseModel):

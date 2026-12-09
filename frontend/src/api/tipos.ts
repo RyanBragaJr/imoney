@@ -114,6 +114,8 @@ export type Transacao = {
   pago: boolean;
   /** Quem pagou ou recebeu: o cliente de uma receita, o fornecedor de uma despesa */
   contraparte: string | null;
+  /** Quem lançou (numa empresa, cada membro vê quem fez o quê) */
+  criado_por: { id: number; nome: string } | null;
 };
 
 export type FaturaDetalhe = Fatura & { transacoes: Transacao[] };
@@ -129,6 +131,23 @@ export type TotaisPendentes = {
 };
 
 export type ContasPendentes = { a_pagar: TotaisPendentes; a_receber: TotaisPendentes };
+
+export type LinhaDre = {
+  nome: string;
+  /** Janeiro a dezembro */
+  meses: number[];
+  total: number;
+};
+
+/** DRE simplificada do ano; categorias da maior para a menor */
+export type Dre = {
+  ano: number;
+  receita_bruta: LinhaDre;
+  receitas: LinhaDre[];
+  total_despesas: LinhaDre;
+  despesas: LinhaDre[];
+  resultado: LinhaDre;
+};
 
 export type Resumo = {
   /** AAAA-MM */

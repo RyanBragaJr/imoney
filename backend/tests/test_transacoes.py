@@ -125,3 +125,7 @@ def test_cliente_ou_fornecedor_e_opcional_e_entra_na_busca(cliente, criar_transa
     # Mandar vazio na edição apaga
     assert cliente.patch(f"/transacoes/{boleto['id']}", json={"contraparte": ""}).json()["contraparte"] is None
     assert cliente.patch(f"/transacoes/{boleto['id']}", json={"contraparte": "x" * 121}).status_code == 422
+
+
+def test_guarda_quem_lancou(criar_transacao):
+    assert criar_transacao()["criado_por"]["nome"] == "Ana"

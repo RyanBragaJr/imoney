@@ -1,4 +1,16 @@
-import { ArrowLeftRight, CalendarClock, CreditCard, Eye, EyeOff, Landmark, LayoutDashboard, LogOut, Plus, Target } from "lucide-react";
+import {
+  ArrowLeftRight,
+  CalendarClock,
+  CreditCard,
+  Eye,
+  EyeOff,
+  FileChartColumn,
+  Landmark,
+  LayoutDashboard,
+  LogOut,
+  Plus,
+  Target,
+} from "lucide-react";
 import { NavLink, Outlet } from "react-router";
 
 import { ProvedorApp } from "../app/ProvedorApp";
@@ -11,6 +23,7 @@ const SECOES = [
   { para: "/", nome: "Visão geral", curto: "Início", Icone: LayoutDashboard },
   { para: "/transacoes", nome: "Transações", curto: "Transações", Icone: ArrowLeftRight },
   { para: "/pendentes", nome: "A pagar e receber", curto: "Pendentes", Icone: CalendarClock },
+  { para: "/dre", nome: "Resultado (DRE)", curto: "DRE", Icone: FileChartColumn },
   { para: "/contas", nome: "Contas", curto: "Contas", Icone: Landmark },
   { para: "/cartoes", nome: "Cartões", curto: "Cartões", Icone: CreditCard },
   { para: "/metas", nome: "Metas", curto: "Metas", Icone: Target },

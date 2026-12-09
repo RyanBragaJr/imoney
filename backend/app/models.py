@@ -193,8 +193,11 @@ class Transacao(Base):
     pago: Mapped[bool] = mapped_column(default=True, server_default=true())
     # Quem pagou ou recebeu: o cliente de uma receita, o fornecedor de uma despesa (texto livre)
     contraparte: Mapped[str | None] = mapped_column(String(120))
+    # Quem lançou: numa empresa, cada membro vê quem fez o quê
+    criado_por_id: Mapped[int | None] = mapped_column(ForeignKey("usuarios.id", ondelete="SET NULL"))
 
     espaco: Mapped["Espaco"] = relationship(back_populates="transacoes")
     categoria: Mapped[Categoria] = relationship(back_populates="transacoes", lazy="joined")
     conta: Mapped[Conta | None] = relationship(back_populates="transacoes", lazy="joined")
     cartao: Mapped[Cartao | None] = relationship(back_populates="transacoes", lazy="joined")
+    criado_por: Mapped[Usuario | None] = relationship(lazy="joined")

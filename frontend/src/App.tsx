@@ -5,6 +5,7 @@ import { RotaProtegida } from "./componentes/RotaProtegida";
 import { Cadastro } from "./paginas/Cadastro";
 import { Cartoes } from "./paginas/Cartoes";
 import { Contas } from "./paginas/Contas";
+import { Dre } from "./paginas/Dre";
 import { Entrar } from "./paginas/Entrar";
 import { Metas } from "./paginas/Metas";
 import { Painel } from "./paginas/Painel";
@@ -26,6 +27,7 @@ export default function App() {
         <Route index element={<Painel />} />
         <Route path="transacoes" element={<Transacoes />} />
         <Route path="pendentes" element={<Pendentes />} />
+        <Route path="dre" element={<Dre />} />
         <Route path="contas" element={<Contas />} />
         <Route path="cartoes" element={<Cartoes />} />
         <Route path="metas" element={<Metas />} />

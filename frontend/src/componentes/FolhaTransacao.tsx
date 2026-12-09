@@ -3,6 +3,7 @@ import { useId, useRef, useState, type CSSProperties, type FormEvent } from "rea
 import { ErroApi, requisitar } from "../api/cliente";
 import type { Cartao, Categoria, Conta, TipoTransacao, Transacao } from "../api/tipos";
 import type { PedidoFolha } from "../app/contexto";
+import { useAuth } from "../auth/useAuth";
 import { hojeIso, lerValor, valorParaEditar } from "../utils/formatar";
 import { Folha } from "./Folha";
 import { IconeCategoria } from "./Icone";
@@ -57,6 +58,7 @@ function origemInicial(pedido: PedidoFolha, contas: Conta[]): string {
 /** Criar ou editar uma transação. Abre de qualquer tela (é do app inteiro, não de uma página). */
 export function FolhaTransacao({ aberta, pedido, categorias, contas, cartoes, aoFechar, aoSalvar, aoExcluir }: Props) {
   const { transacao } = pedido;
+  const { usuario } = useAuth();
   const campoDescricao = useRef<HTMLInputElement>(null);
   const id = useId();
 
@@ -308,6 +310,10 @@ export function FolhaTransacao({ aberta, pedido, categorias, contas, cartoes, ao
             <small>Desmarque para lançar como conta a {tipo === "despesa" ? "pagar" : "receber"}.</small>
           </span>
         </label>
+      )}
+
+      {transacao?.criado_por && transacao.criado_por.id !== usuario?.id && (
+        <p className="texto-folha">Lançada por {transacao.criado_por.nome}.</p>
       )}
 
       {erroApi && (

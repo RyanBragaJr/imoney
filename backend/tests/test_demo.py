@@ -44,7 +44,10 @@ def test_demo_tem_empresa_com_contas_em_aberto(anonimo):
     empresa = next(e for e in anonimo.get("/espacos").json() if e["tipo"] == "empresa")
     anonimo.headers["X-Espaco"] = str(empresa["id"])
     membros = [(m["papel"]) for m in anonimo.get(f"/espacos/{empresa['id']}/membros").json()]
-    assert membros == ["dono", "leitor"]
+    assert membros == ["dono", "leitor", "editor"]
+    # Quem lançou: as despesas vêm do financeiro, as vendas do dono
+    autores = {t["criado_por"]["nome"] for t in anonimo.get("/transacoes", params={"limite": 200}).json()}
+    assert autores == {"Ryan Amorim", "Júlia Martins (financeiro)"}
 
     # Sempre há algo vencido dos dois lados, e as contas da empresa terminam no positivo
     pendentes = anonimo.get("/dashboard/pendentes").json()

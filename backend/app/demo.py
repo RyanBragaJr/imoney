@@ -52,6 +52,7 @@ CLIENTES = [
 ]
 # Só aparece como membro (leitor) para mostrar os papéis; ninguém entra com ela
 CONTADORA = ("Bianca Costa (contadora)", "contadora@imoney.dev")
+FINANCEIRO = ("Júlia Martins (financeiro)", "financeiro@imoney.dev")
 
 RECEITA, DESPESA = TipoTransacao.RECEITA, TipoTransacao.DESPESA
 
@@ -111,6 +112,7 @@ def criar_demo(sessao: Session, hoje: date | None = None) -> Espaco:
                 categoria=categoria[nome_categoria],
                 conta=conta,
                 cartao=cartao,
+                criado_por=usuario,
             )
         )
 
@@ -185,11 +187,17 @@ def criar_empresa_demo(sessao: Session, dono: Usuario, hoje: date, sorteio: rand
     sessao.flush()
     categoria = {c.nome: c for c in sessao.scalars(select(Categoria).where(Categoria.espaco_id == empresa.id))}
 
-    contadora = sessao.scalar(select(Usuario).where(Usuario.email == CONTADORA[1]))
-    if contadora is None:
-        # Senha aleatória e descartada: essa conta não é para entrar
-        contadora = Usuario(nome=CONTADORA[0], email=CONTADORA[1], senha_hash=gerar_hash(secrets.token_urlsafe(24)))
-    sessao.add(Membro(espaco=empresa, usuario=contadora, papel=Papel.LEITOR))
+    def convidar(pessoa: tuple[str, str], papel: Papel) -> Usuario:
+        nome, email = pessoa
+        usuario = sessao.scalar(select(Usuario).where(Usuario.email == email))
+        if usuario is None:
+            # Senha aleatória e descartada: essa conta não é para entrar
+            usuario = Usuario(nome=nome, email=email, senha_hash=gerar_hash(secrets.token_urlsafe(24)))
+        sessao.add(Membro(espaco=empresa, usuario=usuario, papel=papel))
+        return usuario
+
+    convidar(CONTADORA, Papel.LEITOR)
+    financeiro = convidar(FINANCEIRO, Papel.EDITOR)
 
     conta_pj = Conta(espaco=empresa, nome="Conta PJ", tipo=TipoConta.CORRENTE, saldo_inicial=centavos(12000), cor="#3987e5")
     reserva = Conta(
@@ -220,6 +228,8 @@ def criar_empresa_demo(sessao: Session, dono: Usuario, hoje: date, sorteio: rand
                 cartao=cartao,
                 pago=pago,
                 contraparte=contraparte,
+                # Quem cuida das contas a pagar é o financeiro; as vendas, o dono
+                criado_por=financeiro if tipo == DESPESA else dono,
             )
         )
 

@@ -2676,3 +2676,81 @@ a.legenda-linha:hover {
     color: var(--verde);
   }
 }
+
+/* ---------- DRE: o ano numa tabela ---------- */
+.tabela-rolavel {
+  overflow-x: auto;
+}
+
+.tabela-dre {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.86rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.tabela-dre th,
+.tabela-dre td {
+  padding: 9px 8px;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.tabela-dre thead th {
+  color: var(--texto-fraco);
+  font-size: 0.74rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+/* A coluna dos nomes fica parada quando a tabela rola para o lado (no celular) */
+.tabela-dre tbody th {
+  position: sticky;
+  left: 0;
+  padding-left: 22px;
+  background: var(--superficie);
+  color: var(--texto-suave);
+  font-weight: 500;
+  text-align: left;
+}
+
+.tabela-dre td {
+  color: var(--texto-suave);
+}
+
+.tabela-dre td:last-child {
+  color: var(--texto);
+  font-weight: 600;
+}
+
+.tabela-dre td.vazio {
+  color: var(--texto-fraco);
+}
+
+.tabela-dre tr.total > *,
+.tabela-dre tr.resultado > * {
+  border-top: 1px solid var(--borda-forte);
+  color: var(--texto);
+  font-weight: 650;
+}
+
+.tabela-dre tr.total th,
+.tabela-dre tr.resultado th,
+.tabela-dre tr.margem th {
+  padding-left: 8px;
+}
+
+.tabela-dre tr.resultado > * {
+  border-top-width: 2px;
+}
+
+.tabela-dre tr.margem > * {
+  color: var(--texto-fraco);
+  font-size: 0.8rem;
+}
+
+/* Depois das linhas de total: um resultado negativo continua vermelho */
+.tabela-dre tr td.negativo {
+  color: var(--vermelho-texto);
+}

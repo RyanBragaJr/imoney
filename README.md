@@ -20,8 +20,9 @@
 
 **Para a empresa**
 - **Contas a pagar e receber:** boletos, fornecedores e clientes que ainda não pagaram. O painel avisa o que venceu e o que vence nos próximos 7 dias, e o saldo da conta só muda quando você marca como pago. Cada lançamento pode levar o nome do cliente ou do fornecedor, e a busca acha por ele.
-- **Equipe com papéis:** o dono chama pessoas pelo e-mail como **editor** (lança e edita) ou **leitor** (só vê, bom para o contador). Os dados de cada empresa ficam separados.
+- **Equipe com papéis:** o dono chama pessoas pelo e-mail como **editor** (lança e edita) ou **leitor** (só vê, bom para o contador). Os dados de cada empresa ficam separados, e cada lançamento guarda quem o fez.
 - **Painel de caixa:** saldo das contas, receitas e despesas do mês comparadas com o anterior, despesas por categoria (folha, impostos, fornecedores...) e fluxo de caixa dos últimos 6 meses.
+- **DRE simplificada:** receita bruta, despesas por categoria, resultado e margem, mês a mês no ano. Baixa no Excel para mandar ao contador.
 - **Cartão empresarial:** cada compra cai na fatura certa pelo dia de fechamento, e o pagamento da fatura sai da conta sem contar a despesa duas vezes.
 - **Metas de gasto:** um limite por mês em cada categoria, com o quanto ainda dá para gastar.
 - **Planilha do Excel:**
@@ -36,6 +37,8 @@
 | A pagar e receber | Equipe com papéis |
 | :---: | :---: |
 | ![Contas a pagar e receber](docs/pendentes.png) | ![Membros da empresa](docs/membros.png) |
+
+![DRE do ano, mês a mês](docs/dre.png)
 
 ## Como rodar
 
@@ -66,7 +69,7 @@ npm run dev
 
 ```bash
 cd backend
-uv run pytest     # 120 testes, num SQLite em memória
+uv run pytest     # 125 testes, num SQLite em memória
 ```
 
 O CI roda a mesma suíte também num **MySQL 8.4**, além do lint e build do site e do build das imagens Docker. Para rodar no MySQL localmente, aponte `IMONEY_TESTE_DATABASE_URL` para um banco **só de teste**, porque cada teste apaga as tabelas.
@@ -107,7 +110,7 @@ imoney/
 │   ├── migracoes/         # migrações do banco (Alembic)
 │   └── tests/
 ├── frontend/src/
-│   ├── paginas/           # Painel, Transações, A pagar e receber, Contas, Cartões, Metas
+│   ├── paginas/           # Painel, Transações, A pagar e receber, DRE, Contas, Cartões, Metas
 │   ├── componentes/       # folhas de cadastro, gráficos, lista de transações
 │   └── api/               # cliente da API e tipos
 ├── docker-compose.yml
