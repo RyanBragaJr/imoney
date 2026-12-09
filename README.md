@@ -70,7 +70,7 @@ npm run dev
 
 ```bash
 cd backend
-uv run pytest     # 130 testes da API, num SQLite em memória
+uv run pytest     # 131 testes da API, num SQLite em memória
 
 cd frontend
 npm test          # formulários (o valor "49,90", as validações) e o modo leitor, com Vitest
@@ -84,7 +84,7 @@ O teste de ponta a ponta sobe sozinho a API (num SQLite descartável) e o site. 
 **Segurança**
 - Senhas com **Argon2**, login com **JWT**, e o mesmo tempo de resposta para e-mail que não existe, para não revelar quem tem conta.
 - Toda rota confere se a pessoa é membro do espaço escolhido e se o dado é daquele espaço. Dado de outro espaço responde 404, como se não existisse (proteção contra IDOR). Membro com papel de leitor só consegue ver.
-- 5 senhas erradas em 15 minutos bloqueiam aquele e-mail naquele endereço IP.
+- 5 senhas erradas em 15 minutos bloqueiam aquele e-mail naquele endereço IP. O cadastro e o convite de membros, que precisam avisar quando um e-mail tem (ou não tem) conta, têm o mesmo limite, para ninguém usar os dois para testar uma lista de e-mails.
 - Sem chave configurada, a API gera uma aleatória e guarda no `.env`, que fica fora do git. O cadastro pode ser fechado com `IMONEY_CADASTRO_ABERTO=false`.
 - Na importação de planilhas:
   - limite de tamanho e de linhas;

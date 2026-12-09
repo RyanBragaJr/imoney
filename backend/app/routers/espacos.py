@@ -1,8 +1,11 @@
+import time
+
 from fastapi import APIRouter, HTTPException, status
 from sqlalchemy import select
 
 from app.dependencias import Sessao, UsuarioAtual
 from app.models import Membro, Papel, TipoEspaco, Usuario
+from app.routers.auth import barrar_excesso
 from app.schemas import EspacoCriar, EspacoSaida, MembroAdicionar, MembroAlterar, MembroSaida
 from app.seed import criar_conta_padrao, criar_espaco
 
@@ -79,8 +82,11 @@ def adicionar_membro(espaco_id: int, dados: MembroAdicionar, sessao: Sessao, usu
     if eu.espaco.tipo == TipoEspaco.PESSOAL:
         raise HTTPException(status.HTTP_409_CONFLICT, "O espaço pessoal é só seu. Para dividir, crie uma empresa")
 
+    # O 404 revela quem não tem conta: o limite impede usar o convite para testar uma lista de e-mails
+    falhas = barrar_excesso(f"convite|{usuario.id}")
     pessoa = sessao.scalar(select(Usuario).where(Usuario.email == dados.email.lower()))
     if pessoa is None:
+        falhas.append(time.monotonic())
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Ninguém com esse e-mail tem conta no IMoney")
     if buscar_membro(sessao, espaco_id, pessoa.id) is not None:
         raise HTTPException(status.HTTP_409_CONFLICT, "Essa pessoa já participa deste espaço")

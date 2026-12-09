@@ -29,17 +29,37 @@ def falhas_recentes(chave: str) -> list[float]:
     return falhas_de_login[chave]
 
 
+def barrar_excesso(chave: str) -> list[float]:
+    """As falhas recentes da chave, para quem chama anotar a próxima. Na quinta, responde 429 até a mais antiga sair."""
+    falhas = falhas_recentes(chave)
+    if len(falhas) >= MAX_FALHAS:
+        espera = int(JANELA_SEGUNDOS - (time.monotonic() - falhas[0])) + 1
+        raise HTTPException(
+            status.HTTP_429_TOO_MANY_REQUESTS,
+            f"Muitas tentativas erradas. Tente de novo em {(espera + 59) // 60} minutos.",
+            headers={"Retry-After": str(espera)},
+        )
+    return falhas
+
+
+def ip_de(request: Request) -> str:
+    return request.client.host if request.client else "?"
+
+
 def token_para(usuario: Usuario) -> Token:
     return Token(access_token=criar_token(usuario.id), usuario=UsuarioSaida.model_validate(usuario))
 
 
 @router.post("/cadastro", response_model=Token, status_code=status.HTTP_201_CREATED)
-def cadastrar(dados: UsuarioCadastro, sessao: Sessao):
+def cadastrar(dados: UsuarioCadastro, sessao: Sessao, request: Request):
     """Cria a conta e já devolve o token, para a pessoa entrar direto."""
     if not config.cadastro_aberto:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "O cadastro de novas contas está fechado")
     email = dados.email.lower()
+    # Avisar que o e-mail já tem conta revela quem usa o IMoney: o limite impede testar uma lista de e-mails
+    falhas = barrar_excesso(f"cadastro|{ip_de(request)}")
     if sessao.scalar(select(Usuario).where(Usuario.email == email)) is not None:
+        falhas.append(time.monotonic())
         raise HTTPException(status.HTTP_409_CONFLICT, "Já existe uma conta com este e-mail")
 
     usuario = Usuario(nome=dados.nome, email=email, senha_hash=gerar_hash(dados.senha))
@@ -53,15 +73,8 @@ def cadastrar(dados: UsuarioCadastro, sessao: Sessao):
 def entrar(formulario: Annotated[OAuth2PasswordRequestForm, Depends()], sessao: Sessao, request: Request):
     """Recebe e-mail (no campo "username", padrão do OAuth2) e senha."""
     email = formulario.username.strip().lower()
-    chave = f"{request.client.host if request.client else '?'}|{email}"
-    falhas = falhas_recentes(chave)
-    if len(falhas) >= MAX_FALHAS:
-        espera = int(JANELA_SEGUNDOS - (time.monotonic() - falhas[0])) + 1
-        raise HTTPException(
-            status.HTTP_429_TOO_MANY_REQUESTS,
-            f"Muitas tentativas erradas. Tente de novo em {(espera + 59) // 60} minutos.",
-            headers={"Retry-After": str(espera)},
-        )
+    chave = f"{ip_de(request)}|{email}"
+    falhas = barrar_excesso(chave)
 
     usuario = sessao.scalar(select(Usuario).where(Usuario.email == email))
     # A mesma mensagem para e-mail inexistente e senha errada: não damos pistas a quem tenta adivinhar

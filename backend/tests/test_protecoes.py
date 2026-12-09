@@ -48,3 +48,20 @@ def test_sem_chave_cria_uma_aleatoria_e_guarda_no_env(tmp_path, monkeypatch):
     assert "IMONEY_JWT_SEGREDO=" in (tmp_path / ".env").read_text(encoding="utf-8")
     # Na próxima subida a chave é lida do .env, então os logins continuam valendo
     assert Configuracoes().jwt_segredo == primeira
+
+
+def test_cadastro_e_convite_nao_servem_para_testar_uma_lista_de_emails(cliente, anonimo):
+    # 5 "esse e-mail já tem conta" seguidos bloqueiam o cadastro daquele endereço, até com e-mail novo
+    for _ in range(MAX_FALHAS):
+        repetido = {"nome": "Ana", "email": "ana@email.com", "senha": "senha-de-teste"}
+        assert anonimo.post("/auth/cadastro", json=repetido).status_code == 409
+    novo = {"nome": "Caio", "email": "caio@email.com", "senha": "senha-de-teste"}
+    assert anonimo.post("/auth/cadastro", json=novo).status_code == 429
+
+    # O mesmo no convite: 5 e-mails sem conta e o dono precisa esperar
+    empresa = cliente.post("/espacos", json={"nome": "Loja da Ana"}).json()["id"]
+    for numero in range(MAX_FALHAS):
+        convite = {"email": f"ninguem{numero}@email.com", "papel": "leitor"}
+        assert cliente.post(f"/espacos/{empresa}/membros", json=convite).status_code == 404
+    convite = {"email": "outro@email.com", "papel": "leitor"}
+    assert cliente.post(f"/espacos/{empresa}/membros", json=convite).status_code == 429
