@@ -60,7 +60,7 @@ CONSTRUTORA = "Império Braga"
 # (construtora, preço por m², serviço, a obra dá alojamento?, a obra dá balancim?)
 OBRAS = [
     ("Vivaz", 85, "chapisco e massa", True, False),
-    ("Rôggar", 110, "massa na fachada", False, True),
+    ("Rôgga", 110, "massa na fachada", False, True),
     ("Cury", 95, "chapisco e massa", False, False),
     ("Diálogo", 72, "massa e pintura", True, True),
 ]
