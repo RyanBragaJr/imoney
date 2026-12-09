@@ -54,6 +54,26 @@ CLIENTES = [
 CONTADORA = ("Bianca Costa (contadora)", "contadora@imoney.dev")
 FINANCEIRO = ("Júlia Martins (financeiro)", "financeiro@imoney.dev")
 
+# A segunda empresa: uma empreiteira de acabamento contratada por construtoras, que recebe por medição.
+# Razão social fictícia: Império Braga Construções e Reformas Ltda. As construtoras são reais; os valores, inventados.
+CONSTRUTORA = "Império Braga"
+# (construtora, preço por m², serviço, a obra dá alojamento?, a obra dá balancim?)
+OBRAS = [
+    ("Vivaz", 85, "chapisco e massa", True, False),
+    ("Rôggar", 110, "massa na fachada", False, True),
+    ("Cury", 95, "chapisco e massa", False, False),
+    ("Diálogo", 72, "massa e pintura", True, True),
+]
+CATEGORIAS_OBRA = [
+    ("Medições de obra", TipoTransacao.RECEITA, "#199e70", "maleta"),
+    ("Alojamento", TipoTransacao.DESPESA, "#e66767", "casa"),
+    ("Alimentação", TipoTransacao.DESPESA, "#d55181", "talher"),
+    ("Transporte", TipoTransacao.DESPESA, "#9085e9", "onibus"),
+    ("Balancim e equipamentos", TipoTransacao.DESPESA, "#199e70", "ferramenta"),
+    ("EPI e uniformes", TipoTransacao.DESPESA, "#0ca30c", "roupa"),
+    ("Ferramentas", TipoTransacao.DESPESA, "#8a8a8a", "ferramenta"),
+]
+
 RECEITA, DESPESA = TipoTransacao.RECEITA, TipoTransacao.DESPESA
 
 
@@ -157,6 +177,7 @@ def criar_demo(sessao: Session, hoje: date | None = None) -> Espaco:
 
     pagar_faturas_vencidas(sessao, espaco, [(cartao_nubank, nubank), (cartao_inter, inter)], hoje)
     criar_empresa_demo(sessao, usuario, hoje, sorteio)
+    criar_construtora_demo(sessao, usuario, hoje, sorteio)
     sessao.commit()
     return espaco
 
@@ -181,23 +202,24 @@ def pagar_faturas_vencidas(sessao: Session, espaco: Espaco, cartoes_e_contas: li
                 sessao.flush()
 
 
+def convidar(sessao: Session, espaco: Espaco, pessoa: tuple[str, str], papel: Papel) -> Usuario:
+    nome, email = pessoa
+    usuario = sessao.scalar(select(Usuario).where(Usuario.email == email))
+    if usuario is None:
+        # Senha aleatória e descartada: essa conta não é para entrar
+        usuario = Usuario(nome=nome, email=email, senha_hash=gerar_hash(secrets.token_urlsafe(24)))
+    sessao.add(Membro(espaco=espaco, usuario=usuario, papel=papel))
+    return usuario
+
+
 def criar_empresa_demo(sessao: Session, dono: Usuario, hoje: date, sorteio: random.Random) -> Espaco:
     """Clientes mensais, projetos, folha, impostos e fornecedores; o que vence depois de hoje fica em aberto."""
     empresa = criar_espaco(sessao, dono, EMPRESA, TipoEspaco.EMPRESA)
     sessao.flush()
     categoria = {c.nome: c for c in sessao.scalars(select(Categoria).where(Categoria.espaco_id == empresa.id))}
 
-    def convidar(pessoa: tuple[str, str], papel: Papel) -> Usuario:
-        nome, email = pessoa
-        usuario = sessao.scalar(select(Usuario).where(Usuario.email == email))
-        if usuario is None:
-            # Senha aleatória e descartada: essa conta não é para entrar
-            usuario = Usuario(nome=nome, email=email, senha_hash=gerar_hash(secrets.token_urlsafe(24)))
-        sessao.add(Membro(espaco=empresa, usuario=usuario, papel=papel))
-        return usuario
-
-    convidar(CONTADORA, Papel.LEITOR)
-    financeiro = convidar(FINANCEIRO, Papel.EDITOR)
+    convidar(sessao, empresa, CONTADORA, Papel.LEITOR)
+    financeiro = convidar(sessao, empresa, FINANCEIRO, Papel.EDITOR)
 
     conta_pj = Conta(espaco=empresa, nome="Conta PJ", tipo=TipoConta.CORRENTE, saldo_inicial=centavos(12000), cor="#3987e5")
     reserva = Conta(
@@ -268,6 +290,85 @@ def criar_empresa_demo(sessao: Session, dono: Usuario, hoje: date, sorteio: rand
     sessao.flush()
 
     pagar_faturas_vencidas(sessao, empresa, [(cartao, conta_pj)], hoje)
+    return empresa
+
+
+def criar_construtora_demo(sessao: Session, dono: Usuario, hoje: date, sorteio: random.Random) -> Espaco:
+    """Recebe por medição, cerca de 30 dias depois, e paga a equipe e o que a obra não fornece.
+
+    A massa quem paga é a construtora, por isso não aparece aqui. Alojamento e balancim só entram
+    nas obras que não dão; equipe, comida, transporte, EPI e ferramentas são sempre da empresa.
+    """
+    empresa = criar_espaco(sessao, dono, CONSTRUTORA, TipoEspaco.EMPRESA)
+    sessao.add_all(Categoria(espaco=empresa, nome=n, tipo=t, cor=c, icone=i) for n, t, c, i in CATEGORIAS_OBRA)
+    convidar(sessao, empresa, CONTADORA, Papel.LEITOR)
+    sessao.flush()
+    categoria = {c.nome: c for c in sessao.scalars(select(Categoria).where(Categoria.espaco_id == empresa.id))}
+
+    conta_pj = Conta(espaco=empresa, nome="Conta PJ", tipo=TipoConta.CORRENTE, saldo_inicial=centavos(30000), cor="#3987e5")
+    caixa = Conta(espaco=empresa, nome="Caixa da obra", tipo=TipoConta.CARTEIRA, saldo_inicial=centavos(3000), cor="#8a8a8a")
+    sessao.add_all([conta_pj, caixa])
+
+    def lancar(descricao, valor, tipo, quando, nome_categoria, conta=conta_pj, contraparte=None):
+        transacao = Transacao(
+            espaco=empresa,
+            descricao=descricao,
+            valor=centavos(valor),
+            tipo=tipo,
+            data=quando,
+            categoria=categoria[nome_categoria],
+            conta=conta,
+            pago=quando <= hoje,  # o que vence depois de hoje é conta a pagar (ou a receber)
+            contraparte=contraparte,
+            criado_por=dono,
+        )
+        sessao.add(transacao)
+        return transacao
+
+    medicoes, impostos, medido_antes = [], [], 0
+    # Um mês a mais no começo: o que entra no primeiro mês foi medido no anterior
+    for passo in range(MESES, -1, -1):
+        ano, mes = somar_meses(hoje.year, hoje.month, -passo)
+        medido = 0
+        for construtora, preco, servico, _, _ in OBRAS:
+            metros = sorteio.randint(20, 40) * 10
+            medido += metros * preco  # o trabalho do mês conta para a folha mesmo antes da medição sair
+            if date(ano, mes, 25) <= hoje:
+                descricao = f"Medição {MESES - passo + 1} · {servico} · {metros} m²"
+                recebe = date(ano, mes, 25) + timedelta(days=30)
+                medicoes.append(lancar(descricao, metros * preco, RECEITA, recebe, "Medições de obra", contraparte=construtora))
+        if passo < MESES:
+            for dia in (5, 20):
+                lancar("Folha quinzenal · pedreiros e ajudantes", medido * 0.24, DESPESA, date(ano, mes, dia), "Folha de pagamento")
+            lancar("Marmitas e café da equipe", medido * 0.07, DESPESA, date(ano, mes, 28), "Alimentação")
+            lancar("Van da equipe", 2400, DESPESA, date(ano, mes, 10), "Transporte")
+            lancar("Combustível", sorteio.uniform(900, 1400), DESPESA, date(ano, mes, 15), "Transporte")
+            for construtora, _, _, da_alojamento, da_balancim in OBRAS:
+                if not da_alojamento:
+                    lancar(f"Aluguel da casa da equipe · obra {construtora}", 3200, DESPESA, date(ano, mes, 8), "Alojamento")
+                if not da_balancim:
+                    lancar(
+                        f"Aluguel de balancim · obra {construtora}", 2900, DESPESA, date(ano, mes, 2),
+                        "Balancim e equipamentos", contraparte="Locadora de equipamentos",
+                    )
+            if mes % 3 == 0:
+                lancar("Botas, luvas, capacetes e uniformes", sorteio.uniform(1800, 2600), DESPESA, date(ano, mes, 12), "EPI e uniformes")
+            if mes % 2 == 1:
+                lancar(
+                    "Colheres, desempenadeiras e baldes", sorteio.uniform(180, 420), DESPESA, date(ano, mes, 18),
+                    "Ferramentas", conta=caixa,
+                )
+            lancar("Honorários do contador", 900, DESPESA, date(ano, mes, 12), "Fornecedores", contraparte="Costa Contabilidade")
+            das = lancar(
+                "DAS (Simples Nacional)", medido_antes * 0.06, DESPESA, date(ano, mes, 20), "Impostos", contraparte="Receita Federal"
+            )
+            impostos.append(das)
+        medido_antes = medido
+
+    # Um atraso de cada lado, para a tela de contas a pagar e receber: a última medição paga da Diálogo e o último DAS
+    for lista in ([m for m in medicoes if m.contraparte == "Diálogo"], impostos):
+        max((t for t in lista if t.pago), key=lambda t: t.data).pago = False
+    sessao.flush()
     return empresa
 
 
