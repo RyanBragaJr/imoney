@@ -332,15 +332,16 @@ def criar_construtora_demo(sessao: Session, dono: Usuario, hoje: date, sorteio: 
         medido = 0
         for construtora, preco, servico, _, _ in OBRAS:
             metros = sorteio.randint(20, 40) * 10
-            medido += metros * preco  # o trabalho do mês conta para a folha mesmo antes da medição sair
+            medido += metros * preco
             if date(ano, mes, 25) <= hoje:
                 descricao = f"Medição {MESES - passo + 1} · {servico} · {metros} m²"
                 recebe = date(ano, mes, 25) + timedelta(days=30)
                 medicoes.append(lancar(descricao, metros * preco, RECEITA, recebe, "Medições de obra", contraparte=construtora))
         if passo < MESES:
+            # A equipe ganha por produção: a folha acompanha a medição que entra no mês
             for dia in (5, 20):
-                lancar("Folha quinzenal · pedreiros e ajudantes", medido * 0.24, DESPESA, date(ano, mes, dia), "Folha de pagamento")
-            lancar("Marmitas e café da equipe", medido * 0.07, DESPESA, date(ano, mes, 28), "Alimentação")
+                lancar("Folha quinzenal · pedreiros e ajudantes", medido_antes * 0.24, DESPESA, date(ano, mes, dia), "Folha de pagamento")
+            lancar("Marmitas e café da equipe", medido_antes * 0.07, DESPESA, date(ano, mes, 28), "Alimentação")
             lancar("Van da equipe", 2400, DESPESA, date(ano, mes, 10), "Transporte")
             lancar("Combustível", sorteio.uniform(900, 1400), DESPESA, date(ano, mes, 15), "Transporte")
             for construtora, _, _, da_alojamento, da_balancim in OBRAS:

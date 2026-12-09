@@ -82,6 +82,5 @@ def test_demo_tem_construtora_que_recebe_por_medicao(anonimo):
     assert pendentes["a_receber"]["quantidade_vencida"] >= 1 and pendentes["a_pagar"]["quantidade_vencida"] >= 1
     assert all(c["saldo_atual"] > 0 for c in anonimo.get("/contas").json())
     evolucao = anonimo.get("/dashboard/evolucao?meses=6&ate=2026-11").json()
-    lucro = sum(m["receitas"] - m["despesas"] for m in evolucao)
-    receita = sum(m["receitas"] for m in evolucao)
-    assert 0.1 < lucro / receita < 0.35, (lucro, receita)
+    # Margem de 10% a 35% em todo mês: nenhum mês da DRE da demo parece prejuízo ou exagero
+    assert all(0.1 < (m["receitas"] - m["despesas"]) / m["receitas"] < 0.35 for m in evolucao), evolucao

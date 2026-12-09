@@ -2497,8 +2497,15 @@ a.legenda-linha:hover {
 
 @media (max-width: 900px) {
   .topo-celular .seletor-espaco {
-    flex: 0 1 190px;
+    flex: 0 1 230px;
     min-width: 0;
+  }
+}
+
+/* Celular estreito: o logo fica só no ícone, para o nome do espaço caber inteiro */
+@media (max-width: 520px) {
+  .topo-celular .marca > span {
+    display: none;
   }
 }
 
