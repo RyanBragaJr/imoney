@@ -2,7 +2,7 @@
 
 # IMoney
 
-**Controle financeiro pessoal e de pequenas empresas: receitas, despesas, contas, cartões de crédito com fatura, metas de gasto e um painel com gráficos.**
+**Gestão financeira para pequenas empresas: contas a pagar e receber, equipe com papéis, fluxo de caixa e metas de gasto. E, num espaço separado, as suas finanças pessoais.**
 
 ![CI](https://github.com/RyanBragajr/imoney/actions/workflows/ci.yml/badge.svg)
 ![Python](https://img.shields.io/badge/Python_3.13-3776AB?style=flat-square&logo=python&logoColor=white)
@@ -12,26 +12,30 @@
 ![MySQL](https://img.shields.io/badge/MySQL-4479A1?style=flat-square&logo=mysql&logoColor=white)
 ![Docker](https://img.shields.io/badge/Docker-2496ED?style=flat-square&logo=docker&logoColor=white)
 
-![Painel do IMoney](docs/painel.png)
+![Painel da empresa no IMoney](docs/painel.png)
 
 </div>
 
 ## O que ele faz
 
-- **Painel do mês:** saldo geral, receitas e despesas comparadas com o mês anterior, despesas por categoria e fluxo de caixa dos últimos 6 meses.
-- **Transações:** cadastro, edição e exclusão, agrupadas por dia, com busca e filtros por tipo, categoria, conta e cartão.
-- **Contas e cartões de crédito:** cada compra no cartão cai na fatura certa pelo dia de fechamento, e o pagamento da fatura sai da conta sem contar a despesa duas vezes.
+**Para a empresa**
+- **Contas a pagar e receber:** boletos, fornecedores e clientes que ainda não pagaram. O painel avisa o que venceu e o que vence nos próximos 7 dias, e o saldo da conta só muda quando você marca como pago.
+- **Equipe com papéis:** o dono chama pessoas pelo e-mail como **editor** (lança e edita) ou **leitor** (só vê, bom para o contador). Os dados de cada empresa ficam separados.
+- **Painel de caixa:** saldo das contas, receitas e despesas do mês comparadas com o anterior, despesas por categoria (folha, impostos, fornecedores...) e fluxo de caixa dos últimos 6 meses.
+- **Cartão empresarial:** cada compra cai na fatura certa pelo dia de fechamento, e o pagamento da fatura sai da conta sem contar a despesa duas vezes.
 - **Metas de gasto:** um limite por mês em cada categoria, com o quanto ainda dá para gastar.
 - **Planilha do Excel:**
   - baixar um modelo com listas das suas categorias e contas;
   - importar `.xlsx` ou `.csv` com prévia linha a linha antes de gravar;
-  - baixar todos os seus dados.
-- **Pessoal e empresa:** cada pessoa tem o seu espaço pessoal e pode criar o de uma empresa, que começa com categorias de empresa (vendas, fornecedores, impostos...). Os dados de cada espaço ficam separados, e um seletor no menu troca de um para o outro. O dono da empresa chama outras pessoas pelo e-mail, como **editor** (lança e edita) ou **leitor** (só vê).
+  - baixar todos os dados.
+
+**E para você**
+- Um **espaço pessoal**, a um clique no seletor do menu, com as mesmas ferramentas para as suas finanças.
 - **Privacidade na tela:** um "olhinho" esconde os valores quando tem alguém do lado.
 
-| Transações | Cartões de crédito |
+| A pagar e receber | Equipe com papéis |
 | :---: | :---: |
-| ![Transações](docs/transacoes.png) | ![Cartões](docs/cartoes.png) |
+| ![Contas a pagar e receber](docs/pendentes.png) | ![Membros da empresa](docs/membros.png) |
 
 ## Como rodar
 
@@ -42,7 +46,7 @@ docker compose up --build
 docker compose exec api python -m app.demo   # opcional: cria a conta de demonstração
 ```
 
-Abra **http://localhost:8090** e entre com `ryan@imoney.dev` / `imoney-demo`, ou crie a sua conta.
+Abra **http://localhost:8090** e entre com `ryan@imoney.dev` / `imoney-demo`, ou crie a sua conta. A demonstração já abre na empresa **Amorim Tecnologia**, com 6 meses de dados, contas em aberto e uma contadora como leitora.
 
 ### Sem Docker (para desenvolver)
 
@@ -62,7 +66,7 @@ npm run dev
 
 ```bash
 cd backend
-uv run pytest     # 114 testes, num SQLite em memória
+uv run pytest     # 120 testes, num SQLite em memória
 ```
 
 O CI roda a mesma suíte também num **MySQL 8.4**, além do lint e build do site e do build das imagens Docker. Para rodar no MySQL localmente, aponte `IMONEY_TESTE_DATABASE_URL` para um banco **só de teste**, porque cada teste apaga as tabelas.
@@ -103,7 +107,7 @@ imoney/
 │   ├── migracoes/         # migrações do banco (Alembic)
 │   └── tests/
 ├── frontend/src/
-│   ├── paginas/           # Painel, Transações, Contas, Cartões, Metas
+│   ├── paginas/           # Painel, Transações, A pagar e receber, Contas, Cartões, Metas
 │   ├── componentes/       # folhas de cadastro, gráficos, lista de transações
 │   └── api/               # cliente da API e tipos
 ├── docker-compose.yml
