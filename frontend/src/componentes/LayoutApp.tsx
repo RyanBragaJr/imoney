@@ -34,10 +34,12 @@ const SECOES = [
   { para: "/categorias", nome: "Categorias", curto: "Categorias", Icone: Tags },
 ];
 
-// No celular cabem três abas, o "+" no meio e o "Mais", que abre as outras seções
-const ABAS_CELULAR = ["/", "/transacoes", "/pendentes"];
-const ABAS = SECOES.filter((s) => ABAS_CELULAR.includes(s.para));
-const OUTRAS = SECOES.filter((s) => !ABAS_CELULAR.includes(s.para));
+// No celular cabem três abas, o "+" no meio e o "Mais" com o resto. A terceira aba muda com o espaço:
+// a empresa vive de contas a pagar e receber; o pessoal, do cartão (Metas fica no atalho do painel)
+const ABAS_CELULAR = {
+  empresa: ["/", "/transacoes", "/pendentes"],
+  pessoal: ["/", "/transacoes", "/cartoes"],
+};
 
 function iniciais(nome: string): string {
   const partes = nome.trim().split(/\s+/);
@@ -63,12 +65,15 @@ function BotaoOlho({ comTexto = false }: { comTexto?: boolean }) {
 
 function Estrutura() {
   const { usuario, sair } = useAuth();
-  const { abrirTransacao, somenteLeitura } = useApp();
+  const { abrirTransacao, somenteLeitura, empresa } = useApp();
   const navegar = useNavigate();
   const { pathname } = useLocation();
   const menuMais = useRef<HTMLDivElement>(null);
   const nome = usuario?.nome ?? "";
-  const emOutra = OUTRAS.some((s) => pathname.startsWith(s.para));
+  const abasCelular = ABAS_CELULAR[empresa ? "empresa" : "pessoal"];
+  const abas = SECOES.filter((s) => abasCelular.includes(s.para));
+  const outras = SECOES.filter((s) => !abasCelular.includes(s.para));
+  const emOutra = outras.some((s) => pathname.startsWith(s.para));
 
   useEffect(() => {
     function aoTeclar(evento: KeyboardEvent) {
@@ -148,7 +153,7 @@ function Estrutura() {
 
       {/* Celular: barra de baixo com o "+" no meio e o "Mais" no fim */}
       <nav className="barra-inferior" aria-label="Seções">
-        {ABAS.slice(0, 2).map(({ para, curto, Icone }) => (
+        {abas.slice(0, 2).map(({ para, curto, Icone }) => (
           <NavLink key={para} to={para} end={para === "/"} className="aba">
             <Icone size={20} />
             <span>{curto}</span>
@@ -159,7 +164,7 @@ function Estrutura() {
             <Plus size={24} strokeWidth={2.6} />
           </button>
         )}
-        {ABAS.slice(2).map(({ para, curto, Icone }) => (
+        {abas.slice(2).map(({ para, curto, Icone }) => (
           <NavLink key={para} to={para} className="aba">
             <Icone size={20} />
             <span>{curto}</span>
@@ -173,7 +178,7 @@ function Estrutura() {
       {/* Popover nativo: fecha sozinho com Esc ou tocando fora */}
       <div id="menu-mais" popover="auto" ref={menuMais} className="menu-mais">
         <nav aria-label="Outras seções">
-          {OUTRAS.map(({ para, nome: rotulo, Icone }) => (
+          {outras.map(({ para, nome: rotulo, Icone }) => (
             <NavLink key={para} to={para} className="item-lateral" onClick={() => menuMais.current?.hidePopover()}>
               <Icone size={18} />
               <span>{rotulo}</span>

@@ -29,6 +29,7 @@ function montar(conteudo: React.ReactNode, somenteLeitura = false) {
     oculto: false,
     alternarOculto: vi.fn(),
     somenteLeitura,
+    empresa: true,
   };
   const auth: EstadoAuth = { usuario: null, carregando: false, entrar: vi.fn(), cadastrar: vi.fn(), sair: vi.fn() };
   render(

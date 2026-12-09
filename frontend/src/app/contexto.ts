@@ -24,6 +24,8 @@ export type EstadoApp = {
   alternarOculto: () => void;
   /** Papel de leitor no espaço atual: as telas escondem o que cria, edita ou exclui (a API também barra). */
   somenteLeitura: boolean;
+  /** O espaço atual é de uma empresa (e não o pessoal): muda as abas do celular */
+  empresa: boolean;
 };
 
 export const ContextoApp = createContext<EstadoApp | null>(null);

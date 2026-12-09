@@ -47,8 +47,9 @@ export function ProvedorApp({ children }: { children: ReactNode }) {
     };
   }, [versao]);
   const salvo = armazenamento.lerEspaco();
-  const papel = (espacos?.find((e) => String(e.id) === salvo) ?? espacos?.[0])?.papel;
-  const somenteLeitura = papel === "leitor";
+  const atual = espacos?.find((e) => String(e.id) === salvo) ?? espacos?.[0];
+  const somenteLeitura = atual?.papel === "leitor";
+  const empresa = atual?.tipo === "empresa";
 
   const avisarMudanca = useCallback(() => setVersao((v) => v + 1), []);
   const esconderAviso = useCallback(() => setAviso(null), []);
@@ -72,8 +73,8 @@ export function ProvedorApp({ children }: { children: ReactNode }) {
   }, []);
 
   const valor = useMemo<EstadoApp>(
-    () => ({ versao, avisarMudanca, abrirTransacao, mostrarAviso, oculto, alternarOculto, somenteLeitura }),
-    [versao, avisarMudanca, abrirTransacao, mostrarAviso, oculto, alternarOculto, somenteLeitura],
+    () => ({ versao, avisarMudanca, abrirTransacao, mostrarAviso, oculto, alternarOculto, somenteLeitura, empresa }),
+    [versao, avisarMudanca, abrirTransacao, mostrarAviso, oculto, alternarOculto, somenteLeitura, empresa],
   );
 
   return (
