@@ -14,7 +14,7 @@ import { formatarData, hojeIso, lerValor, nomeDoMes, somarMeses, valorParaEditar
 import { CORES } from "../utils/visual";
 
 export function Cartoes() {
-  const { abrirTransacao } = useApp();
+  const { abrirTransacao, somenteLeitura } = useApp();
   const cartoes = useApi<Cartao[]>("/cartoes");
   const lista = cartoes.dados ?? [];
   const [escolhidoId, setEscolhidoId] = useState<number | null>(null);
@@ -34,10 +34,12 @@ export function Cartoes() {
           <h1>Cartões de crédito</h1>
           <p className="subtitulo">As compras entram na fatura pelo dia de fechamento de cada cartão.</p>
         </div>
-        <button type="button" className="botao-principal" onClick={() => abrirCartao(null)}>
-          <Plus size={18} strokeWidth={2.4} />
-          Novo cartão
-        </button>
+        {!somenteLeitura && (
+          <button type="button" className="botao-principal" onClick={() => abrirCartao(null)}>
+            <Plus size={18} strokeWidth={2.4} />
+            Novo cartão
+          </button>
+        )}
       </header>
 
       {cartoes.erro && <p className="mensagem-erro">{cartoes.erro}</p>}
@@ -46,9 +48,11 @@ export function Cartoes() {
         <div className="cartao estado-vazio">
           <CreditCard size={28} aria-hidden="true" />
           <p>Cadastre seu cartão para acompanhar a fatura e o limite.</p>
-          <button type="button" className="botao-principal" onClick={() => abrirCartao(null)}>
-            Adicionar cartão
-          </button>
+          {!somenteLeitura && (
+            <button type="button" className="botao-principal" onClick={() => abrirCartao(null)}>
+              Adicionar cartão
+            </button>
+          )}
         </div>
       )}
 
@@ -109,6 +113,7 @@ function DetalheFatura({ cartao, aoEditar, aoNovaCompra }: { cartao: Cartao; aoE
   const [mes, setMes] = useState((cartao.fatura_fechada ?? cartao.fatura_atual).mes);
   const fatura = useApi<FaturaDetalhe>(`/cartoes/${cartao.id}/faturas/${mes}`);
   const [folhaPagamento, setFolhaPagamento] = useState({ aberta: false, chave: 0 });
+  const { somenteLeitura } = useApp();
   const dados = fatura.dados;
 
   return (
@@ -123,16 +128,18 @@ function DetalheFatura({ cartao, aoEditar, aoNovaCompra }: { cartao: Cartao; aoE
             <ChevronRight size={18} />
           </button>
         </div>
-        <div className="fatura-acoes">
-          <button type="button" className="botao-secundario" onClick={aoEditar}>
-            <Pencil size={15} />
-            Editar cartão
-          </button>
-          <button type="button" className="botao-secundario" onClick={aoNovaCompra}>
-            <Plus size={16} />
-            Nova compra
-          </button>
-        </div>
+        {!somenteLeitura && (
+          <div className="fatura-acoes">
+            <button type="button" className="botao-secundario" onClick={aoEditar}>
+              <Pencil size={15} />
+              Editar cartão
+            </button>
+            <button type="button" className="botao-secundario" onClick={aoNovaCompra}>
+              <Plus size={16} />
+              Nova compra
+            </button>
+          </div>
+        )}
       </header>
 
       {fatura.erro && <p className="mensagem-erro">{fatura.erro}</p>}
@@ -154,7 +161,7 @@ function DetalheFatura({ cartao, aoEditar, aoNovaCompra }: { cartao: Cartao; aoE
                   Pago: <Valor valor={dados.pago} />
                 </span>
               )}
-              {dados.restante > 0 && (
+              {dados.restante > 0 && !somenteLeitura && (
                 <button
                   type="button"
                   className="botao-principal"

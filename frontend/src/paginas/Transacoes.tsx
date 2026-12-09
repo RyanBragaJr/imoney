@@ -35,7 +35,7 @@ function agruparPorDia(transacoes: Transacao[]) {
 }
 
 export function Transacoes() {
-  const { abrirTransacao } = useApp();
+  const { abrirTransacao, somenteLeitura } = useApp();
   const [parametros, setParametros] = useSearchParams();
 
   // Os atalhos do painel chegam com filtros na URL (ex.: ?mes=2026-11&tipo=despesa&categoria=4)
@@ -118,10 +118,12 @@ export function Transacoes() {
             <FileSpreadsheet size={18} />
             Planilha
           </button>
-          <button type="button" className="botao-principal" onClick={() => abrirTransacao()}>
-            <Plus size={18} strokeWidth={2.4} />
-            Nova transação
-          </button>
+          {!somenteLeitura && (
+            <button type="button" className="botao-principal" onClick={() => abrirTransacao()}>
+              <Plus size={18} strokeWidth={2.4} />
+              Nova transação
+            </button>
+          )}
         </div>
       </header>
       <FolhaImportar aberta={planilhaAberta} aoFechar={() => setPlanilhaAberta(false)} />
@@ -242,9 +244,11 @@ export function Transacoes() {
                 Limpar filtros
               </button>
             ) : (
-              <button type="button" className="botao-principal" onClick={() => abrirTransacao()}>
-                Lançar a primeira
-              </button>
+              !somenteLeitura && (
+                <button type="button" className="botao-principal" onClick={() => abrirTransacao()}>
+                  Lançar a primeira
+                </button>
+              )
             )}
           </div>
         ) : (

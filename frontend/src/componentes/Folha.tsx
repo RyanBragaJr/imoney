@@ -11,13 +11,15 @@ type Props = {
   rodape: ReactNode;
   /** Elemento que recebe o foco ao abrir (ex.: o primeiro campo de um cadastro novo) */
   focarAoAbrir?: React.RefObject<HTMLElement | null>;
+  /** Para quem só pode ver: os campos ficam travados e o rodapé vira só "Fechar" */
+  somenteLeitura?: boolean;
 };
 
 /**
  * Janela usada por todos os formulários do app. É um <dialog> nativo, que já cuida do foco,
  * do Esc e da camada escura; no computador abre no centro e no celular sobe de baixo.
  */
-export function Folha({ aberta, titulo, aoFechar, aoEnviar, children, rodape, focarAoAbrir }: Props) {
+export function Folha({ aberta, titulo, aoFechar, aoEnviar, children, rodape, focarAoAbrir, somenteLeitura = false }: Props) {
   const dialogo = useRef<HTMLDialogElement>(null);
   const cliqueComecouNoFundo = useRef(false);
   const id = useId();
@@ -53,8 +55,26 @@ export function Folha({ aberta, titulo, aoFechar, aoEnviar, children, rodape, fo
             <X size={16} strokeWidth={2.2} />
           </button>
         </div>
-        {children}
-        <div className="folha-rodape">{rodape}</div>
+        {somenteLeitura ? (
+          <fieldset className="folha-leitura" disabled>
+            {children}
+          </fieldset>
+        ) : (
+          children
+        )}
+        <div className="folha-rodape">
+          {somenteLeitura ? (
+            <>
+              <span className="campo-dica">Você tem acesso só de leitura neste espaço.</span>
+              <span className="espaco" />
+              <button type="button" className="botao-secundario" onClick={aoFechar}>
+                Fechar
+              </button>
+            </>
+          ) : (
+            rodape
+          )}
+        </div>
       </form>
     </dialog>
   );

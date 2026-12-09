@@ -19,7 +19,7 @@ function enviarPlanilha(arquivo: File, confirmar: boolean) {
 
 /** Importar transações de uma planilha (com prévia antes de gravar) e baixar o backup de tudo. */
 export function FolhaImportar({ aberta, aoFechar }: Props) {
-  const { avisarMudanca, mostrarAviso } = useApp();
+  const { avisarMudanca, mostrarAviso, somenteLeitura } = useApp();
   const [arquivo, setArquivo] = useState<File | null>(null);
   const [previa, setPrevia] = useState<ResultadoImportacao | null>(null);
   const [ocupado, setOcupado] = useState(false);
@@ -77,21 +77,27 @@ export function FolhaImportar({ aberta, aoFechar }: Props) {
           <button type="button" className="botao-secundario" onClick={fechar}>
             Cancelar
           </button>
-          <button type="submit" className="botao-principal" disabled={!podeImportar}>
-            {podeImportar ? `Importar ${previa.novas}` : "Importar"}
-          </button>
+          {!somenteLeitura && (
+            <button type="submit" className="botao-principal" disabled={!podeImportar}>
+              {podeImportar ? `Importar ${previa.novas}` : "Importar"}
+            </button>
+          )}
         </>
       }
     >
       <p className="texto-folha">
-        Preencha o modelo no Excel (ou salve como CSV) e envie aqui. Antes de gravar, você confere linha por linha.
+        {somenteLeitura
+          ? "Baixe todos os dados deste espaço numa planilha do Excel."
+          : "Preencha o modelo no Excel (ou salve como CSV) e envie aqui. Antes de gravar, você confere linha por linha."}
       </p>
 
       <div className="acoes-planilha">
-        <button type="button" className="botao-texto" onClick={() => tentar(() => baixarArquivo("/planilha/modelo", "imoney-modelo.xlsx"))}>
-          <Download size={16} />
-          Baixar o modelo
-        </button>
+        {!somenteLeitura && (
+          <button type="button" className="botao-texto" onClick={() => tentar(() => baixarArquivo("/planilha/modelo", "imoney-modelo.xlsx"))}>
+            <Download size={16} />
+            Baixar o modelo
+          </button>
+        )}
         <button
           type="button"
           className="botao-texto"
@@ -105,7 +111,7 @@ export function FolhaImportar({ aberta, aoFechar }: Props) {
         </button>
       </div>
 
-      <div className="campo">
+      <div className="campo" hidden={somenteLeitura}>
         <label htmlFor="arquivo-planilha">Arquivo .xlsx ou .csv</label>
         <input
           id="arquivo-planilha"

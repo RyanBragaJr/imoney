@@ -14,6 +14,7 @@ import { lerValor, mesAtual, nomeDoMes, valorParaEditar } from "../utils/formata
 import { nivelDe } from "../utils/visual";
 
 export function Metas() {
+  const { somenteLeitura } = useApp();
   const [mes, setMes] = useState(mesAtual);
   const metas = useApi<Meta[]>(`/metas?mes=${mes}`);
   const categorias = useApi<Categoria[]>("/categorias?tipo=despesa").dados ?? [];
@@ -38,10 +39,12 @@ export function Metas() {
           <h1>Metas de gasto</h1>
           <p className="subtitulo">Um limite por mês em cada categoria. O IMoney avisa quando estiver perto.</p>
         </div>
-        <button type="button" className="botao-principal" onClick={() => abrir(null)} disabled={semMeta.length === 0}>
-          <Plus size={18} strokeWidth={2.4} />
-          Nova meta
-        </button>
+        {!somenteLeitura && (
+          <button type="button" className="botao-principal" onClick={() => abrir(null)} disabled={semMeta.length === 0}>
+            <Plus size={18} strokeWidth={2.4} />
+            Nova meta
+          </button>
+        )}
       </header>
 
       <div className="barra-mes">
@@ -107,7 +110,7 @@ export function Metas() {
         })}
       </div>
 
-      {semMeta.length > 0 && lista.length > 0 && (
+      {semMeta.length > 0 && lista.length > 0 && !somenteLeitura && (
         <div className="sugestoes">
           <span className="nota-cartao">Sem meta ainda:</span>
           {semMeta.map((categoria) => (
@@ -144,7 +147,7 @@ function FolhaMeta({
   categorias: Categoria[];
   aoFechar: () => void;
 }) {
-  const { avisarMudanca, mostrarAviso } = useApp();
+  const { avisarMudanca, mostrarAviso, somenteLeitura } = useApp();
   const id = useId();
   const [categoriaId, setCategoriaId] = useState(String(meta?.categoria.id ?? categoriaInicial?.id ?? ""));
   const [limiteTexto, setLimiteTexto] = useState(meta ? valorParaEditar(meta.limite_mensal) : "");
@@ -191,6 +194,7 @@ function FolhaMeta({
     <Folha
       aberta={aberta}
       titulo={meta ? `Meta de ${meta.categoria.nome}` : "Nova meta"}
+      somenteLeitura={somenteLeitura}
       aoFechar={aoFechar}
       aoEnviar={salvar}
       rodape={

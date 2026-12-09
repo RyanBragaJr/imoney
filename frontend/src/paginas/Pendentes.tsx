@@ -28,7 +28,7 @@ function Totais({ titulo, totais }: { titulo: string; totais: TotaisPendentes })
 
 /** Contas a pagar e a receber: o que ainda não saiu (ou entrou) da conta, da que vence primeiro para a última. */
 export function Pendentes() {
-  const { abrirTransacao, avisarMudanca, mostrarAviso } = useApp();
+  const { abrirTransacao, avisarMudanca, mostrarAviso, somenteLeitura } = useApp();
   const totais = useApi<ContasPendentes>("/dashboard/pendentes");
   const lista = useApi<Transacao[]>("/transacoes?pago=false&limite=200");
 
@@ -52,10 +52,12 @@ export function Pendentes() {
             Boletos, fornecedores e clientes que ainda não pagaram. O saldo só muda quando você marca como pago.
           </p>
         </div>
-        <button type="button" className="botao-principal" onClick={() => abrirTransacao({ tipo: "despesa", pago: false })}>
-          <Plus size={18} strokeWidth={2.4} />
-          Nova conta a pagar
-        </button>
+        {!somenteLeitura && (
+          <button type="button" className="botao-principal" onClick={() => abrirTransacao({ tipo: "despesa", pago: false })}>
+            <Plus size={18} strokeWidth={2.4} />
+            Nova conta a pagar
+          </button>
+        )}
       </header>
 
       {erro && (
@@ -79,7 +81,7 @@ export function Pendentes() {
           <ListaTransacoes
             transacoes={lista.dados ?? []}
             comData
-            acao={(transacao) => (
+            acao={somenteLeitura ? undefined : (transacao) => (
               <button type="button" className="botao-texto" onClick={() => quitar(transacao)}>
                 {transacao.tipo === "despesa" ? "Pagar" : "Receber"}
               </button>

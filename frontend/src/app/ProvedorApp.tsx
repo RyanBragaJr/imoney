@@ -1,7 +1,7 @@
-import { useCallback, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 
-import { ErroApi, requisitar } from "../api/cliente";
-import type { Cartao, Categoria, Conta, Transacao } from "../api/tipos";
+import { armazenamento, ErroApi, requisitar } from "../api/cliente";
+import type { Cartao, Categoria, Conta, Espaco, Transacao } from "../api/tipos";
 import { useApi } from "../api/useApi";
 import { Aviso, type DadosAviso } from "../componentes/Aviso";
 import { FolhaTransacao } from "../componentes/FolhaTransacao";
@@ -30,6 +30,26 @@ export function ProvedorApp({ children }: { children: ReactNode }) {
     chave: 0,
   });
 
+  const [espacos, setEspacos] = useState<Espaco[] | null>(null);
+
+  // Trocar de espaço também sobe a versão, então o papel é conferido de novo
+  useEffect(() => {
+    let ativo = true;
+    requisitar<Espaco[]>("/espacos")
+      .then((lista) => {
+        if (ativo) setEspacos(lista);
+      })
+      .catch(() => {
+        /* sem a lista os botões continuam visíveis; a API ainda barra o leitor */
+      });
+    return () => {
+      ativo = false;
+    };
+  }, [versao]);
+  const salvo = armazenamento.lerEspaco();
+  const papel = (espacos?.find((e) => String(e.id) === salvo) ?? espacos?.[0])?.papel;
+  const somenteLeitura = papel === "leitor";
+
   const avisarMudanca = useCallback(() => setVersao((v) => v + 1), []);
   const esconderAviso = useCallback(() => setAviso(null), []);
   const fecharFolha = useCallback(() => setFolha((atual) => ({ ...atual, aberta: false })), []);
@@ -52,8 +72,8 @@ export function ProvedorApp({ children }: { children: ReactNode }) {
   }, []);
 
   const valor = useMemo<EstadoApp>(
-    () => ({ versao, avisarMudanca, abrirTransacao, mostrarAviso, oculto, alternarOculto }),
-    [versao, avisarMudanca, abrirTransacao, mostrarAviso, oculto, alternarOculto],
+    () => ({ versao, avisarMudanca, abrirTransacao, mostrarAviso, oculto, alternarOculto, somenteLeitura }),
+    [versao, avisarMudanca, abrirTransacao, mostrarAviso, oculto, alternarOculto, somenteLeitura],
   );
 
   return (

@@ -34,7 +34,7 @@ function Cabecalho({ titulo, apoio, atalho }: { titulo: string; apoio?: ReactNod
 
 // ------------------------------------------------------------------ saldo geral + atalhos
 export function BlocoSaldo({ resumo, contas, cartoes }: { resumo: Resumo; contas: Conta[]; cartoes: Cartao[] }) {
-  const { abrirTransacao } = useApp();
+  const { abrirTransacao, somenteLeitura } = useApp();
   const quantas = contas.length;
 
   return (
@@ -45,19 +45,23 @@ export function BlocoSaldo({ resumo, contas, cartoes }: { resumo: Resumo; contas
         Somando {quantas} {quantas === 1 ? "conta" : "contas"}. Compras no cartão entram quando a fatura é paga.
       </p>
       <div className="acoes-rapidas">
-        <button type="button" className="acao-rapida receita" onClick={() => abrirTransacao({ tipo: "receita" })}>
-          <span className="acao-icone">
-            <ArrowUpRight size={18} />
-          </span>
-          Receita
-        </button>
-        <button type="button" className="acao-rapida despesa" onClick={() => abrirTransacao({ tipo: "despesa" })}>
-          <span className="acao-icone">
-            <ArrowDownRight size={18} />
-          </span>
-          Despesa
-        </button>
-        {cartoes.length > 0 && (
+        {!somenteLeitura && (
+          <button type="button" className="acao-rapida receita" onClick={() => abrirTransacao({ tipo: "receita" })}>
+            <span className="acao-icone">
+              <ArrowUpRight size={18} />
+            </span>
+            Receita
+          </button>
+        )}
+        {!somenteLeitura && (
+          <button type="button" className="acao-rapida despesa" onClick={() => abrirTransacao({ tipo: "despesa" })}>
+            <span className="acao-icone">
+              <ArrowDownRight size={18} />
+            </span>
+            Despesa
+          </button>
+        )}
+        {cartoes.length > 0 && !somenteLeitura && (
           <button
             type="button"
             className="acao-rapida cartao"

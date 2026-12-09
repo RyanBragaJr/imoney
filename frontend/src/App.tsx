@@ -4,6 +4,7 @@ import { LayoutApp } from "./componentes/LayoutApp";
 import { RotaProtegida } from "./componentes/RotaProtegida";
 import { Cadastro } from "./paginas/Cadastro";
 import { Cartoes } from "./paginas/Cartoes";
+import { Categorias } from "./paginas/Categorias";
 import { Contas } from "./paginas/Contas";
 import { Dre } from "./paginas/Dre";
 import { Entrar } from "./paginas/Entrar";
@@ -31,6 +32,7 @@ export default function App() {
         <Route path="contas" element={<Contas />} />
         <Route path="cartoes" element={<Cartoes />} />
         <Route path="metas" element={<Metas />} />
+        <Route path="categorias" element={<Categorias />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

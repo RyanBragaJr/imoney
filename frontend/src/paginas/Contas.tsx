@@ -25,6 +25,7 @@ function lerSaldo(texto: string): number | null {
 }
 
 export function Contas() {
+  const { somenteLeitura } = useApp();
   const contas = useApi<Conta[]>("/contas");
   const [folha, setFolha] = useState<{ aberta: boolean; conta: Conta | null; chave: number }>({
     aberta: false,
@@ -43,10 +44,12 @@ export function Contas() {
             Saldo geral hoje: <Valor valor={total} className="texto-forte" />
           </p>
         </div>
-        <button type="button" className="botao-principal" onClick={() => abrir(null)}>
-          <Plus size={18} strokeWidth={2.4} />
-          Nova conta
-        </button>
+        {!somenteLeitura && (
+          <button type="button" className="botao-principal" onClick={() => abrir(null)}>
+            <Plus size={18} strokeWidth={2.4} />
+            Nova conta
+          </button>
+        )}
       </header>
 
       {contas.erro && <p className="mensagem-erro">{contas.erro}</p>}
@@ -82,7 +85,7 @@ export function Contas() {
 }
 
 function FolhaConta({ aberta, conta, aoFechar }: { aberta: boolean; conta: Conta | null; aoFechar: () => void }) {
-  const { avisarMudanca, mostrarAviso } = useApp();
+  const { avisarMudanca, mostrarAviso, somenteLeitura } = useApp();
   const campoNome = useRef<HTMLInputElement>(null);
   const id = useId();
   const [nome, setNome] = useState(conta?.nome ?? "");
@@ -129,7 +132,8 @@ function FolhaConta({ aberta, conta, aoFechar }: { aberta: boolean; conta: Conta
   return (
     <Folha
       aberta={aberta}
-      titulo={conta ? "Editar conta" : "Nova conta"}
+      titulo={conta ? (somenteLeitura ? "Conta" : "Editar conta") : "Nova conta"}
+      somenteLeitura={somenteLeitura}
       aoFechar={aoFechar}
       aoEnviar={salvar}
       focarAoAbrir={conta ? undefined : campoNome}

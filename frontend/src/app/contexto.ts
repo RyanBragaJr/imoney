@@ -22,6 +22,8 @@ export type EstadoApp = {
   /** O "olhinho": quando ligado, os valores aparecem tapados. */
   oculto: boolean;
   alternarOculto: () => void;
+  /** Papel de leitor no espaço atual: as telas escondem o que cria, edita ou exclui (a API também barra). */
+  somenteLeitura: boolean;
 };
 
 export const ContextoApp = createContext<EstadoApp | null>(null);

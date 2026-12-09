@@ -9,6 +9,7 @@ import {
   LayoutDashboard,
   LogOut,
   Plus,
+  Tags,
   Target,
 } from "lucide-react";
 import { NavLink, Outlet } from "react-router";
@@ -27,6 +28,7 @@ const SECOES = [
   { para: "/contas", nome: "Contas", curto: "Contas", Icone: Landmark },
   { para: "/cartoes", nome: "Cartões", curto: "Cartões", Icone: CreditCard },
   { para: "/metas", nome: "Metas", curto: "Metas", Icone: Target },
+  { para: "/categorias", nome: "Categorias", curto: "Categorias", Icone: Tags },
 ];
 
 // No celular cabem quatro atalhos e o "+" no meio; Contas fica no painel ("Minhas contas") e as
@@ -57,7 +59,7 @@ function BotaoOlho({ comTexto = false }: { comTexto?: boolean }) {
 
 function Estrutura() {
   const { usuario, sair } = useAuth();
-  const { abrirTransacao } = useApp();
+  const { abrirTransacao, somenteLeitura } = useApp();
   const nome = usuario?.nome ?? "";
 
   return (
@@ -75,10 +77,12 @@ function Estrutura() {
           ))}
         </nav>
 
-        <button type="button" className="botao-principal botao-largo" onClick={() => abrirTransacao()}>
-          <Plus size={18} strokeWidth={2.4} />
-          Nova transação
-        </button>
+        {!somenteLeitura && (
+          <button type="button" className="botao-principal botao-largo" onClick={() => abrirTransacao()}>
+            <Plus size={18} strokeWidth={2.4} />
+            Nova transação
+          </button>
+        )}
 
         <div className="lateral-rodape">
           <BotaoOlho comTexto />
@@ -125,9 +129,11 @@ function Estrutura() {
               <span>{curto}</span>
             </NavLink>
           ))}
-        <button type="button" className="aba-mais" onClick={() => abrirTransacao()} aria-label="Nova transação">
-          <Plus size={24} strokeWidth={2.6} />
-        </button>
+        {!somenteLeitura && (
+          <button type="button" className="aba-mais" onClick={() => abrirTransacao()} aria-label="Nova transação">
+            <Plus size={24} strokeWidth={2.6} />
+          </button>
+        )}
         {SECOES.filter((s) => ABAS_CELULAR.includes(s.para))
           .slice(2)
           .map(({ para, curto, Icone }) => (
