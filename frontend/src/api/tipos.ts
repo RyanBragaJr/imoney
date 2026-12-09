@@ -110,11 +110,23 @@ export type Transacao = {
   categoria: Categoria;
   conta: ContaResumo | null;
   cartao: CartaoResumo | null;
+  /** false: conta a pagar (ou a receber) que ainda não mexeu no saldo; a data é o vencimento */
+  pago: boolean;
 };
 
 export type FaturaDetalhe = Fatura & { transacoes: Transacao[] };
 
 // ---------- Dashboard ----------
+
+export type TotaisPendentes = {
+  vencido: number;
+  quantidade_vencida: number;
+  /** De hoje até daqui a 7 dias */
+  proximos_7_dias: number;
+  total: number;
+};
+
+export type ContasPendentes = { a_pagar: TotaisPendentes; a_receber: TotaisPendentes };
 
 export type Resumo = {
   /** AAAA-MM */

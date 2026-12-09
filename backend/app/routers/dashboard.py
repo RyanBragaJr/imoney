@@ -1,7 +1,7 @@
 """Números para a tela de dashboard. Toda a soma é feita no banco (SUM / GROUP BY), não no Python."""
 
 import calendar
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 from typing import Annotated
 
@@ -11,7 +11,7 @@ from sqlalchemy import case, extract, func, select
 from app.dependencias import EspacoAtual, Sessao
 from app.financas import saldos_das_contas
 from app.models import Categoria, TipoTransacao, Transacao
-from app.schemas import Resumo, TotalDoMes, TotalPorCategoria
+from app.schemas import ContasPendentes, Resumo, TotalDoMes, TotalPorCategoria, TotaisPendentes
 
 router = APIRouter(prefix="/dashboard", tags=["Dashboard"])
 
@@ -142,3 +142,32 @@ def evolucao(
         receitas, despesas = por_mes.get((ano, numero), (ZERO, ZERO))
         resultado.append(TotalDoMes(mes=f"{ano:04d}-{numero:02d}", receitas=receitas, despesas=despesas, saldo=receitas - despesas))
     return resultado
+
+
+@router.get("/pendentes", response_model=ContasPendentes)
+def pendentes(sessao: Sessao, espaco: EspacoAtual):
+    """Contas a pagar e a receber que ainda não foram pagas: quanto já venceu, quanto vence
+    nos próximos 7 dias e o total em aberto."""
+    hoje = date.today()
+    venceu = Transacao.data < hoje
+    somar_se = lambda condicao: func.coalesce(func.sum(case((condicao, Transacao.valor), else_=0)), 0)  # noqa: E731
+    linhas = sessao.execute(
+        select(
+            Transacao.tipo,
+            somar_se(venceu),
+            func.coalesce(func.sum(case((venceu, 1), else_=0)), 0),
+            somar_se(Transacao.data.between(hoje, hoje + timedelta(days=7))),
+            func.sum(Transacao.valor),
+        )
+        .where(Transacao.espaco_id == espaco.id, Transacao.pago.is_(False))
+        .group_by(Transacao.tipo)
+    ).all()
+
+    totais = {
+        tipo: TotaisPendentes(vencido=dinheiro(v), quantidade_vencida=int(q), proximos_7_dias=dinheiro(p), total=dinheiro(t))
+        for tipo, v, q, p, t in linhas
+    }
+    nada = TotaisPendentes(vencido=ZERO, quantidade_vencida=0, proximos_7_dias=ZERO, total=ZERO)
+    return ContasPendentes(
+        a_pagar=totais.get(TipoTransacao.DESPESA, nada), a_receber=totais.get(TipoTransacao.RECEITA, nada)
+    )

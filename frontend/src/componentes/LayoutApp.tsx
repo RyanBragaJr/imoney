@@ -1,4 +1,4 @@
-import { ArrowLeftRight, CreditCard, Eye, EyeOff, Landmark, LayoutDashboard, LogOut, Plus, Target } from "lucide-react";
+import { ArrowLeftRight, CalendarClock, CreditCard, Eye, EyeOff, Landmark, LayoutDashboard, LogOut, Plus, Target } from "lucide-react";
 import { NavLink, Outlet } from "react-router";
 
 import { ProvedorApp } from "../app/ProvedorApp";
@@ -10,12 +10,14 @@ import { SeletorEspaco } from "./SeletorEspaco";
 const SECOES = [
   { para: "/", nome: "Visão geral", curto: "Início", Icone: LayoutDashboard },
   { para: "/transacoes", nome: "Transações", curto: "Transações", Icone: ArrowLeftRight },
+  { para: "/pendentes", nome: "A pagar e receber", curto: "Pendentes", Icone: CalendarClock },
   { para: "/contas", nome: "Contas", curto: "Contas", Icone: Landmark },
   { para: "/cartoes", nome: "Cartões", curto: "Cartões", Icone: CreditCard },
   { para: "/metas", nome: "Metas", curto: "Metas", Icone: Target },
 ];
 
-// No celular cabem quatro atalhos e o "+" no meio; Contas fica no painel ("Minhas contas")
+// No celular cabem quatro atalhos e o "+" no meio; Contas fica no painel ("Minhas contas") e as
+// contas a pagar e receber, no aviso do painel
 const ABAS_CELULAR = ["/", "/transacoes", "/cartoes", "/metas"];
 
 function iniciais(nome: string): string {

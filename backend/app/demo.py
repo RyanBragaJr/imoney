@@ -7,7 +7,8 @@ Só mexe na conta de demonstração (pelo e-mail); as outras contas do banco fic
 
 import os
 import random
-from datetime import date
+import secrets
+from datetime import date, timedelta
 from decimal import Decimal
 
 from sqlalchemy import select
@@ -38,6 +39,19 @@ NOME = "Ryan Amorim"
 # Senha só da demonstração (é pública no README); dá para trocar pela variável de ambiente
 SENHA = os.environ.get("IMONEY_DEMO_SENHA", "imoney-demo")
 MESES = 6
+
+# A empresa da demonstração: uma pequena software house, com clientes que pagam todo mês
+EMPRESA = "Amorim Tecnologia"
+CLIENTES = [
+    ("Clínica Sorriso", 2400),
+    ("Mercado Bom Preço", 1900),
+    ("Academia Movimento", 2300),
+    ("Lima & Souza Advocacia", 2950),
+    ("Pet Shop Amigo Fiel", 1650),
+    ("Construtora Horizonte", 3200),
+]
+# Só aparece como membro (leitor) para mostrar os papéis; ninguém entra com ela
+CONTADORA = ("Bianca Costa (contadora)", "contadora@imoney.dev")
 
 RECEITA, DESPESA = TipoTransacao.RECEITA, TipoTransacao.DESPESA
 
@@ -139,8 +153,15 @@ def criar_demo(sessao: Session, hoje: date | None = None) -> Espaco:
             lancar("Livro de algoritmos", 79.90, DESPESA, 11, "Educação", ano, mes, cartao=cartao_nubank)
     sessao.flush()
 
-    # ---------------------------------------------------------- faturas que já venceram são pagas
-    for cartao, conta in [(cartao_nubank, nubank), (cartao_inter, inter)]:
+    pagar_faturas_vencidas(sessao, espaco, [(cartao_nubank, nubank), (cartao_inter, inter)], hoje)
+    criar_empresa_demo(sessao, usuario, hoje, sorteio)
+    sessao.commit()
+    return espaco
+
+
+def pagar_faturas_vencidas(sessao: Session, espaco: Espaco, cartoes_e_contas: list, hoje: date) -> None:
+    """Na demo, toda fatura que já venceu foi paga pela conta indicada."""
+    for cartao, conta in cartoes_e_contas:
         for passo in range(MESES + 1, -1, -1):
             ano, mes = somar_meses(hoje.year, hoje.month, -passo)
             fatura = resumo_da_fatura(sessao, cartao, ano, mes, hoje)
@@ -157,8 +178,79 @@ def criar_demo(sessao: Session, hoje: date | None = None) -> Espaco:
                 )
                 sessao.flush()
 
-    sessao.commit()
-    return espaco
+
+def criar_empresa_demo(sessao: Session, dono: Usuario, hoje: date, sorteio: random.Random) -> Espaco:
+    """Clientes mensais, projetos, folha, impostos e fornecedores; o que vence depois de hoje fica em aberto."""
+    empresa = criar_espaco(sessao, dono, EMPRESA, TipoEspaco.EMPRESA)
+    sessao.flush()
+    categoria = {c.nome: c for c in sessao.scalars(select(Categoria).where(Categoria.espaco_id == empresa.id))}
+
+    contadora = sessao.scalar(select(Usuario).where(Usuario.email == CONTADORA[1]))
+    if contadora is None:
+        # Senha aleatória e descartada: essa conta não é para entrar
+        contadora = Usuario(nome=CONTADORA[0], email=CONTADORA[1], senha_hash=gerar_hash(secrets.token_urlsafe(24)))
+    sessao.add(Membro(espaco=empresa, usuario=contadora, papel=Papel.LEITOR))
+
+    conta_pj = Conta(espaco=empresa, nome="Conta PJ", tipo=TipoConta.CORRENTE, saldo_inicial=centavos(12000), cor="#3987e5")
+    reserva = Conta(
+        espaco=empresa, nome="Reserva de caixa", tipo=TipoConta.INVESTIMENTO, saldo_inicial=centavos(25000), cor="#199e70"
+    )
+    cartao = Cartao(
+        espaco=empresa, nome="Cartão empresarial", limite=centavos(8000), dia_fechamento=28, dia_vencimento=7, cor="#c98500"
+    )
+    sessao.add_all([conta_pj, reserva, cartao])
+    for nome, limite in [("Marketing", 900), ("Fornecedores", 1300)]:
+        sessao.add(Meta(espaco=empresa, categoria=categoria[nome], limite_mensal=centavos(limite)))
+    sessao.flush()
+
+    def lancar(descricao, valor, tipo, quando, nome_categoria, conta=conta_pj, cartao=None, pago=True):
+        if quando > hoje:
+            if cartao is not None:
+                return  # compra no cartão não fica pendente
+            pago = False  # o que vence depois de hoje é conta a pagar (ou a receber)
+        sessao.add(
+            Transacao(
+                espaco=empresa,
+                descricao=descricao,
+                valor=centavos(valor),
+                tipo=tipo,
+                data=quando,
+                categoria=categoria[nome_categoria],
+                conta=None if cartao else conta,
+                cartao=cartao,
+                pago=pago,
+            )
+        )
+
+    for passo in range(MESES - 1, -1, -1):
+        ano, mes = somar_meses(hoje.year, hoje.month, -passo)
+        faturamento = 0
+        for cliente, mensalidade in CLIENTES:
+            lancar(f"Mensalidade: {cliente}", mensalidade, RECEITA, date(ano, mes, 10), "Serviços")
+            faturamento += mensalidade
+        if mes % 2 == 0:
+            projeto = sorteio.choice(["site institucional", "loja virtual", "app de agendamento", "sistema de estoque"])
+            valor = sorteio.choice([4800, 6500, 9200])
+            lancar(f"Projeto: {projeto}", valor, RECEITA, date(ano, mes, 22), "Vendas")
+            faturamento += valor
+
+        lancar("Pró-labore", 3500, DESPESA, date(ano, mes, 5), "Folha de pagamento")
+        lancar("Salário: desenvolvedora", 4200, DESPESA, date(ano, mes, 5), "Folha de pagamento")
+        lancar("Bolsa: estagiário", 1600, DESPESA, date(ano, mes, 5), "Folha de pagamento")
+        lancar("Aluguel do coworking", 1400, DESPESA, date(ano, mes, 8), "Aluguel")
+        lancar("Honorários do contador", 450, DESPESA, date(ano, mes, 12), "Fornecedores")
+        lancar("DAS (Simples Nacional)", faturamento * 0.06, DESPESA, date(ano, mes, 20), "Impostos")
+        lancar("Licenças de software", 260, DESPESA, date(ano, mes, 3), "Fornecedores", cartao=cartao)
+        lancar("Servidores na nuvem", sorteio.uniform(380, 520), DESPESA, date(ano, mes, 15), "Fornecedores", cartao=cartao)
+        lancar("Anúncios online", sorteio.uniform(500, 850), DESPESA, date(ano, mes, 18), "Marketing", cartao=cartao)
+
+    # Atrasados, para a tela de contas a pagar e receber ter o que mostrar
+    lancar("Projeto: app de agendamento (2ª parcela)", 3500, RECEITA, hoje - timedelta(days=6), "Vendas", pago=False)
+    lancar("Manutenção do ar-condicionado", 380, DESPESA, hoje - timedelta(days=2), "Fornecedores", pago=False)
+    sessao.flush()
+
+    pagar_faturas_vencidas(sessao, empresa, [(cartao, conta_pj)], hoje)
+    return empresa
 
 
 def principal() -> None:

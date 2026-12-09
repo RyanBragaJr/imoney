@@ -7,6 +7,8 @@ export type PedidoFolha = {
   transacao?: Transacao;
   tipo?: TipoTransacao;
   cartaoId?: number;
+  /** false: abre já como conta a pagar (ou a receber) */
+  pago?: boolean;
 };
 
 export type AcaoAviso = { rotulo: string; executar: () => void };

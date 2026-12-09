@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 
 import { armazenamento, requisitar } from "../api/cliente";
-import type { RespostaToken, Usuario } from "../api/tipos";
+import type { Espaco, RespostaToken, Usuario } from "../api/tipos";
 import { ContextoAuth } from "./contexto";
 
 export function ProvedorAuth({ children }: { children: ReactNode }) {
@@ -29,8 +29,11 @@ export function ProvedorAuth({ children }: { children: ReactNode }) {
     return () => window.removeEventListener("imoney:sessao-expirada", sair);
   }, [sair]);
 
-  const guardarSessao = useCallback((resposta: RespostaToken) => {
+  const guardarSessao = useCallback(async (resposta: RespostaToken) => {
     armazenamento.salvarToken(resposta.access_token);
+    // Quem participa de uma empresa começa nela; o espaço pessoal fica a um clique no seletor
+    const espacos = await requisitar<Espaco[]>("/espacos").catch(() => []);
+    armazenamento.salvarEspaco(espacos.find((e) => e.tipo === "empresa")?.id ?? null);
     setUsuario(resposta.usuario);
   }, []);
 
@@ -38,7 +41,7 @@ export function ProvedorAuth({ children }: { children: ReactNode }) {
     async (email: string, senha: string) => {
       // O login segue o padrão OAuth2: formulário com "username" e "password"
       const formulario = new URLSearchParams({ username: email, password: senha });
-      guardarSessao(await requisitar<RespostaToken>("/auth/login", { method: "POST", body: formulario }));
+      await guardarSessao(await requisitar<RespostaToken>("/auth/login", { method: "POST", body: formulario }));
     },
     [guardarSessao],
   );
@@ -46,7 +49,7 @@ export function ProvedorAuth({ children }: { children: ReactNode }) {
   const cadastrar = useCallback(
     async (nome: string, email: string, senha: string) => {
       const corpo = JSON.stringify({ nome, email, senha });
-      guardarSessao(await requisitar<RespostaToken>("/auth/cadastro", { method: "POST", body: corpo }));
+      await guardarSessao(await requisitar<RespostaToken>("/auth/cadastro", { method: "POST", body: corpo }));
     },
     [guardarSessao],
   );

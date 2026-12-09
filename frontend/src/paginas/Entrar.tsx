@@ -38,7 +38,7 @@ export function Entrar() {
       <section className="cartao-auth">
         <Marca tamanho="grande" />
         <h1>Bem-vindo de volta</h1>
-        <p className="subtitulo">Entre para ver suas finanças.</p>
+        <p className="subtitulo">Entre para ver o caixa da sua empresa (e as suas contas pessoais).</p>
 
         <form onSubmit={enviar} noValidate>
           <div className="campo">

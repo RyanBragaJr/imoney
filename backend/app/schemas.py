@@ -181,6 +181,8 @@ class TransacaoCriar(Entrada):
     # Sem nenhum dos dois, usa a primeira conta do espaço.
     conta_id: int | None = None
     cartao_id: int | None = None
+    # False: conta a pagar (ou a receber) que ainda não mexeu no saldo; a data vira o vencimento
+    pago: bool = True
 
 
 class TransacaoAtualizar(Entrada):
@@ -191,6 +193,7 @@ class TransacaoAtualizar(Entrada):
     categoria_id: int | None = None
     conta_id: int | None = None
     cartao_id: int | None = None
+    pago: bool | None = None
 
 
 class TransacaoSaida(BaseModel):
@@ -204,6 +207,7 @@ class TransacaoSaida(BaseModel):
     categoria: CategoriaSaida
     conta: ContaResumo | None
     cartao: CartaoResumo | None
+    pago: bool
 
 
 # ----------------------------------------------------------------- usuários e login
@@ -264,6 +268,18 @@ class MembroSaida(BaseModel):
 
 
 # ----------------------------------------------------------------- dashboard
+class TotaisPendentes(BaseModel):
+    vencido: ValorSaida
+    quantidade_vencida: int
+    proximos_7_dias: ValorSaida  # de hoje até daqui a 7 dias
+    total: ValorSaida
+
+
+class ContasPendentes(BaseModel):
+    a_pagar: TotaisPendentes
+    a_receber: TotaisPendentes
+
+
 class Resumo(BaseModel):
     mes: str
     receitas: ValorSaida

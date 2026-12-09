@@ -3,6 +3,7 @@
 from alembic import command
 from alembic.autogenerate import compare_metadata
 from alembic.migration import MigrationContext
+from alembic.script import ScriptDirectory
 from sqlalchemy import text
 
 from app.database import Base, criar_engine
@@ -56,7 +57,7 @@ def test_banco_antigo_passa_para_espacos_sem_perder_dados(tmp_path):
         novo = conexao.execute(text("INSERT INTO espacos (nome, tipo) VALUES ('Loja', 'empresa')")).lastrowid
     engine.dispose()
 
-    assert versao == "0002"
+    assert versao == ScriptDirectory.from_config(config_alembic()).get_current_head()
     assert espacos == [(1, "Pessoal", "pessoal"), (2, "Pessoal", "pessoal")]
     assert membros == [(1, 1, "dono"), (2, 2, "dono")]
     assert transacao == (2, 2, 1)  # a feira do Bruno ficou no espaço do Bruno

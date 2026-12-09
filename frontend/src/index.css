@@ -2497,3 +2497,76 @@ a.legenda-linha:hover {
   background: var(--superficie-2);
   color: var(--texto);
 }
+
+/* ---------- Contas a pagar e receber ---------- */
+.campo-marcar {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  cursor: pointer;
+}
+
+.campo-marcar input {
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  accent-color: var(--verde);
+}
+
+.campo-marcar small {
+  display: block;
+  color: var(--texto-fraco);
+  font-size: 0.8rem;
+}
+
+.lista-transacoes li.com-acao {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px;
+}
+
+.linha-detalhe .etiqueta-status {
+  margin-right: 6px;
+}
+
+.aviso-pendentes {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  color: var(--texto-atencao);
+  text-decoration: none;
+}
+
+.aviso-pendentes.critico {
+  color: var(--texto-critico);
+}
+
+.aviso-pendentes .linha-titulo {
+  color: var(--texto);
+}
+
+.grade-pendentes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 16px;
+}
+
+.grade-pendentes dl {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 6px 12px;
+  margin: 12px 0 0;
+  font-size: 0.9rem;
+}
+
+.grade-pendentes dt {
+  color: var(--texto-fraco);
+}
+
+.grade-pendentes dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}

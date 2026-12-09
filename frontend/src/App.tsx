@@ -8,6 +8,7 @@ import { Contas } from "./paginas/Contas";
 import { Entrar } from "./paginas/Entrar";
 import { Metas } from "./paginas/Metas";
 import { Painel } from "./paginas/Painel";
+import { Pendentes } from "./paginas/Pendentes";
 import { Transacoes } from "./paginas/Transacoes";
 
 export default function App() {
@@ -24,6 +25,7 @@ export default function App() {
       >
         <Route index element={<Painel />} />
         <Route path="transacoes" element={<Transacoes />} />
+        <Route path="pendentes" element={<Pendentes />} />
         <Route path="contas" element={<Contas />} />
         <Route path="cartoes" element={<Cartoes />} />
         <Route path="metas" element={<Metas />} />

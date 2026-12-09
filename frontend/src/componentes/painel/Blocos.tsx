@@ -1,8 +1,8 @@
 import { useState, type ReactNode } from "react";
-import { ArrowDownRight, ArrowUpRight, ChevronRight, CreditCard, Target } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight, CalendarClock, ChevronRight, CreditCard, Target } from "lucide-react";
 import { Link } from "react-router";
 
-import type { Cartao, Conta, Meta, Resumo, TotalDoMes, TotalPorCategoria, Transacao } from "../../api/tipos";
+import type { Cartao, Conta, ContasPendentes, Meta, Resumo, TotalDoMes, TotalPorCategoria, Transacao } from "../../api/tipos";
 import { useApp } from "../../app/useApp";
 import { formatarDinheiro, formatarPorcentagem, nomeDoMes, somarMeses } from "../../utils/formatar";
 import { NOMES_TIPO_CONTA, nivelDe } from "../../utils/visual";
@@ -292,6 +292,29 @@ function TabelaFluxo({ meses }: { meses: TotalDoMes[] }) {
         </tbody>
       </table>
     </details>
+  );
+}
+
+// ------------------------------------------------------------------ contas a pagar e receber
+/** Faixa no topo do painel, só quando há algo em aberto: o que venceu e o que vence nos próximos dias. */
+export function AvisoPendentes({ pendentes }: { pendentes: ContasPendentes }) {
+  const { a_pagar, a_receber } = pendentes;
+  if (a_pagar.total === 0 && a_receber.total === 0) return null;
+  const vencidas = a_pagar.quantidade_vencida + a_receber.quantidade_vencida;
+  return (
+    <Link to="/pendentes" className={`cartao aviso-pendentes ${vencidas > 0 ? "critico" : ""}`}>
+      <CalendarClock size={20} aria-hidden="true" />
+      <span className="linha-texto">
+        <span className="linha-titulo">
+          {vencidas > 0 ? `${vencidas} ${vencidas === 1 ? "conta vencida" : "contas vencidas"}` : "Contas em aberto"}
+        </span>
+        <span className="linha-detalhe">
+          A pagar <Valor valor={a_pagar.total} /> · a receber <Valor valor={a_receber.total} /> · nos próximos 7 dias{" "}
+          <Valor valor={a_pagar.proximos_7_dias} /> a pagar
+        </span>
+      </span>
+      <ChevronRight size={16} className="linha-seta" aria-hidden="true" />
+    </Link>
   );
 }
 

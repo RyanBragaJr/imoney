@@ -58,6 +58,12 @@ def resolver_origem(
     return primeira, None
 
 
+def conferir_pendente(transacao: Transacao) -> None:
+    # Compra no cartão já é controlada pela fatura: quem fica pendente é a fatura, não a compra
+    if not transacao.pago and transacao.cartao_id is not None:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Compra no cartão não fica pendente: ela entra na fatura")
+
+
 @router.get("", response_model=list[TransacaoSaida])
 def listar(
     sessao: Sessao,
@@ -70,6 +76,7 @@ def listar(
     inicio: Annotated[date | None, Query(description="Data inicial (inclusive)")] = None,
     fim: Annotated[date | None, Query(description="Data final (inclusive)")] = None,
     busca: Annotated[str | None, Query(description="Procura na descrição")] = None,
+    pago: Annotated[bool | None, Query(description="false: só as contas a pagar e a receber")] = None,
     limite: Annotated[int, Query(ge=1, le=200)] = 50,
     deslocamento: Annotated[int, Query(ge=0)] = 0,
 ):
@@ -88,6 +95,8 @@ def listar(
         filtros.append(Transacao.data <= fim)
     if busca:
         filtros.append(Transacao.descricao.ilike(f"%{busca.strip()}%"))
+    if pago is not None:
+        filtros.append(Transacao.pago.is_(pago))
 
     # O total vai num cabeçalho, para o front-end montar a paginação
     total = sessao.scalar(select(func.count()).select_from(Transacao).where(*filtros))
@@ -96,7 +105,8 @@ def listar(
     consulta = (
         select(Transacao)
         .where(*filtros)
-        .order_by(Transacao.data.desc(), Transacao.id.desc())
+        # Contas pendentes: a que vence primeiro vem primeiro; no resto, a mais recente
+        .order_by(*((Transacao.data, Transacao.id) if pago is False else (Transacao.data.desc(), Transacao.id.desc())))
         .limit(limite)
         .offset(deslocamento)
     )
@@ -114,6 +124,7 @@ def criar(dados: TransacaoCriar, sessao: Sessao, espaco: EspacoAtual):
     conta_id, cartao_id = resolver_origem(sessao, espaco, dados.tipo, dados.conta_id, dados.cartao_id)
     campos = dados.model_dump(exclude={"conta_id", "cartao_id"})
     transacao = Transacao(**campos, conta_id=conta_id, cartao_id=cartao_id, espaco_id=espaco.id)
+    conferir_pendente(transacao)
     sessao.add(transacao)
     sessao.commit()
     sessao.refresh(transacao)
@@ -147,6 +158,7 @@ def atualizar(transacao_id: int, dados: TransacaoAtualizar, sessao: Sessao, espa
 
     for campo, valor in mudancas.items():
         setattr(transacao, campo, valor)
+    conferir_pendente(transacao)
     sessao.commit()
     sessao.refresh(transacao)
     return transacao

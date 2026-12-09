@@ -33,9 +33,10 @@ def saldos_das_contas(sessao: Session, espaco_id: int, ate: date | None = None) 
     """Saldo de cada conta: saldo inicial + receitas - despesas - faturas pagas com ela.
 
     Compras no cartão não mexem na conta: o dinheiro só sai quando a fatura é paga.
-    Com `ate`, considera só o que aconteceu até aquela data.
+    Com `ate`, considera só o que já foi pago até aquela data. Sem `ate`, é o saldo previsto:
+    conta também o que foi lançado para depois e as contas a pagar e a receber.
     """
-    ate_transacao = [] if ate is None else [Transacao.data <= ate]
+    ate_transacao = [] if ate is None else [Transacao.data <= ate, Transacao.pago.is_(True)]
     ate_pagamento = [] if ate is None else [PagamentoFatura.data <= ate]
 
     com_sinal = case((Transacao.tipo == TipoTransacao.RECEITA, Transacao.valor), else_=-Transacao.valor)

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router";
 
-import type { Cartao, Conta, Meta, Resumo, TotalDoMes, TotalPorCategoria, Transacao } from "../api/tipos";
+import type { Cartao, Conta, ContasPendentes, Meta, Resumo, TotalDoMes, TotalPorCategoria, Transacao } from "../api/tipos";
 import { useApi } from "../api/useApi";
 import { useAuth } from "../auth/useAuth";
 import {
@@ -10,6 +10,7 @@ import {
   BlocoContas,
   BlocoFluxo,
   BlocoMetas,
+  AvisoPendentes,
   BlocoSaldo,
   BlocoUltimas,
   Estatisticas,
@@ -42,8 +43,9 @@ export function Painel() {
   const cartoes = useApi<Cartao[]>("/cartoes");
   const metas = useApi<Meta[]>(`/metas?mes=${mes}`);
   const ultimas = useApi<Transacao[]>(`/transacoes?inicio=${inicio}&fim=${fim}&limite=6`);
+  const pendentes = useApi<ContasPendentes>("/dashboard/pendentes");
 
-  const consultas = [resumo, categorias, evolucao, contas, cartoes, metas, ultimas];
+  const consultas = [resumo, categorias, evolucao, contas, cartoes, metas, ultimas, pendentes];
   const carregando = consultas.some((c) => c.carregando);
   const erro = consultas.find((c) => c.erro)?.erro;
   const pronto =
@@ -86,6 +88,8 @@ export function Painel() {
               </Link>
             </div>
           )}
+
+          {pendentes.dados && <AvisoPendentes pendentes={pendentes.dados} />}
 
           <div className="grade-resumo">
             <BlocoSaldo resumo={resumo.dados!} contas={contas.dados!} cartoes={cartoes.dados!} />

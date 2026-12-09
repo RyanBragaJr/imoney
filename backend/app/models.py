@@ -2,7 +2,7 @@ import enum
 from datetime import date, datetime
 from decimal import Decimal
 
-from sqlalchemy import Date, DateTime, Enum, ForeignKey, Numeric, SmallInteger, String, UniqueConstraint, func
+from sqlalchemy import Date, DateTime, Enum, ForeignKey, Numeric, SmallInteger, String, UniqueConstraint, func, true
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
@@ -189,6 +189,8 @@ class Transacao(Base):
     # Cada transação sai de uma conta OU de um cartão (nunca dos dois)
     conta_id: Mapped[int | None] = mapped_column(ForeignKey("contas.id"), index=True)
     cartao_id: Mapped[int | None] = mapped_column(ForeignKey("cartoes.id"), index=True)
+    # False = conta a pagar (ou a receber) que ainda não saiu (ou entrou) da conta; aí `data` é o vencimento
+    pago: Mapped[bool] = mapped_column(default=True, server_default=true())
 
     espaco: Mapped["Espaco"] = relationship(back_populates="transacoes")
     categoria: Mapped[Categoria] = relationship(back_populates="transacoes", lazy="joined")

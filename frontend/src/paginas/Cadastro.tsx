@@ -44,7 +44,7 @@ export function Cadastro() {
       <section className="cartao-auth">
         <Marca tamanho="grande" />
         <h1>Crie sua conta</h1>
-        <p className="subtitulo">Leva menos de um minuto e já vem com categorias prontas.</p>
+        <p className="subtitulo">Leva menos de um minuto. Depois, crie o espaço da sua empresa e chame a sua equipe.</p>
 
         <form onSubmit={enviar} noValidate>
           <div className="campo">

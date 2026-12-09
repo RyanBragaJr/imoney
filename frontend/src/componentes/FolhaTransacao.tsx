@@ -67,6 +67,7 @@ export function FolhaTransacao({ aberta, pedido, categorias, contas, cartoes, ao
     categoriaId: transacao ? String(transacao.categoria.id) : "",
     origem: origemInicial(pedido, contas),
   });
+  const [pago, setPago] = useState(transacao?.pago ?? pedido.pago ?? true);
   const [tocados, setTocados] = useState<Set<Campo>>(new Set());
   const [tentouSalvar, setTentouSalvar] = useState(false);
   const [erroApi, setErroApi] = useState("");
@@ -79,6 +80,8 @@ export function FolhaTransacao({ aberta, pedido, categorias, contas, cartoes, ao
   const mudar = (mudanca: Partial<Valores>) => setValores((atuais) => ({ ...atuais, ...mudanca }));
 
   const categoriasDoTipo = categorias.filter((c) => c.tipo === tipo);
+  // Compra no cartão entra na fatura: quem fica pendente é a fatura, não a compra
+  const noCartao = valores.origem.startsWith("cartao:");
 
   function trocarTipo(novo: TipoTransacao) {
     setTipo(novo);
@@ -106,6 +109,7 @@ export function FolhaTransacao({ aberta, pedido, categorias, contas, cartoes, ao
       categoria_id: Number(valores.categoriaId),
       conta_id: onde === "conta" ? Number(idOrigem) : null,
       cartao_id: onde === "cartao" ? Number(idOrigem) : null,
+      pago: noCartao || pago,
     };
 
     setEnviando(true);
@@ -189,7 +193,7 @@ export function FolhaTransacao({ aberta, pedido, categorias, contas, cartoes, ao
         </div>
 
         <div className="campo">
-          <label htmlFor={`${id}-data`}>Data</label>
+          <label htmlFor={`${id}-data`}>{pago || noCartao ? "Data" : "Vencimento"}</label>
           <input
             id={`${id}-data`}
             type="date"
@@ -280,6 +284,16 @@ export function FolhaTransacao({ aberta, pedido, categorias, contas, cartoes, ao
         </select>
         {erroDe("origem") && <small className="campo-erro">{erroDe("origem")}</small>}
       </div>
+
+      {!noCartao && (
+        <label className="campo-marcar">
+          <input type="checkbox" checked={pago} onChange={(e) => setPago(e.target.checked)} />
+          <span>
+            {tipo === "despesa" ? "Já foi pago" : "Já foi recebido"}
+            <small>Desmarque para lançar como conta a {tipo === "despesa" ? "pagar" : "receber"}.</small>
+          </span>
+        </label>
+      )}
 
       {erroApi && (
         <p className="mensagem-erro" role="alert">
