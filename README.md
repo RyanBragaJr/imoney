@@ -69,10 +69,14 @@ npm run dev
 
 ```bash
 cd backend
-uv run pytest     # 125 testes, num SQLite em memória
+uv run pytest     # 125 testes da API, num SQLite em memória
+
+cd frontend
+npm test          # formulários (o valor "49,90", as validações) e o modo leitor, com Vitest
+npm run e2e       # no navegador, com Playwright: cria a conta, lança um boleto e paga
 ```
 
-O CI roda a mesma suíte também num **MySQL 8.4**, além do lint e build do site e do build das imagens Docker. Para rodar no MySQL localmente, aponte `IMONEY_TESTE_DATABASE_URL` para um banco **só de teste**, porque cada teste apaga as tabelas.
+O teste de ponta a ponta sobe sozinho a API (num SQLite descartável) e o site. O CI roda a suíte da API também num **MySQL 8.4**, além do lint, dos testes e do build do site, do teste no navegador e do build das imagens Docker. Para rodar no MySQL localmente, aponte `IMONEY_TESTE_DATABASE_URL` para um banco **só de teste**, porque cada teste apaga as tabelas.
 
 ## Decisões técnicas
 
@@ -110,9 +114,10 @@ imoney/
 │   ├── migracoes/         # migrações do banco (Alembic)
 │   └── tests/
 ├── frontend/src/
-│   ├── paginas/           # Painel, Transações, A pagar e receber, DRE, Contas, Cartões, Metas
+│   ├── paginas/           # Painel, Transações, A pagar e receber, DRE, Contas, Cartões, Metas, Categorias
 │   ├── componentes/       # folhas de cadastro, gráficos, lista de transações
 │   └── api/               # cliente da API e tipos
+├── frontend/e2e/          # teste de ponta a ponta (Playwright)
 ├── docker-compose.yml
 └── .github/workflows/ci.yml
 ```
