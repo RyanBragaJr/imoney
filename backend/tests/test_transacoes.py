@@ -111,3 +111,17 @@ def test_transacao_inexistente_da_404(cliente):
     assert cliente.get("/transacoes/9999").status_code == 404
     assert cliente.patch("/transacoes/9999", json={"valor": 1}).status_code == 404
     assert cliente.delete("/transacoes/9999").status_code == 404
+
+
+def test_cliente_ou_fornecedor_e_opcional_e_entra_na_busca(cliente, criar_transacao):
+    assert criar_transacao(descricao="Sem fornecedor")["contraparte"] is None
+    assert criar_transacao(descricao="Em branco", contraparte="   ")["contraparte"] is None
+    boleto = criar_transacao(descricao="Manutenção", contraparte="  Clima Frio Refrigeração ")
+    assert boleto["contraparte"] == "Clima Frio Refrigeração"
+
+    # A busca acha pela descrição e também por quem pagou ou recebeu
+    assert [t["descricao"] for t in cliente.get("/transacoes", params={"busca": "clima frio"}).json()] == ["Manutenção"]
+
+    # Mandar vazio na edição apaga
+    assert cliente.patch(f"/transacoes/{boleto['id']}", json={"contraparte": ""}).json()["contraparte"] is None
+    assert cliente.patch(f"/transacoes/{boleto['id']}", json={"contraparte": "x" * 121}).status_code == 422

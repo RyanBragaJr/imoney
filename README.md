@@ -19,7 +19,7 @@
 ## O que ele faz
 
 **Para a empresa**
-- **Contas a pagar e receber:** boletos, fornecedores e clientes que ainda não pagaram. O painel avisa o que venceu e o que vence nos próximos 7 dias, e o saldo da conta só muda quando você marca como pago.
+- **Contas a pagar e receber:** boletos, fornecedores e clientes que ainda não pagaram. O painel avisa o que venceu e o que vence nos próximos 7 dias, e o saldo da conta só muda quando você marca como pago. Cada lançamento pode levar o nome do cliente ou do fornecedor, e a busca acha por ele.
 - **Equipe com papéis:** o dono chama pessoas pelo e-mail como **editor** (lança e edita) ou **leitor** (só vê, bom para o contador). Os dados de cada empresa ficam separados.
 - **Painel de caixa:** saldo das contas, receitas e despesas do mês comparadas com o anterior, despesas por categoria (folha, impostos, fornecedores...) e fluxo de caixa dos últimos 6 meses.
 - **Cartão empresarial:** cada compra cai na fatura certa pelo dia de fechamento, e o pagamento da fatura sai da conta sem contar a despesa duas vezes.

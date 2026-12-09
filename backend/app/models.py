@@ -191,6 +191,8 @@ class Transacao(Base):
     cartao_id: Mapped[int | None] = mapped_column(ForeignKey("cartoes.id"), index=True)
     # False = conta a pagar (ou a receber) que ainda não saiu (ou entrou) da conta; aí `data` é o vencimento
     pago: Mapped[bool] = mapped_column(default=True, server_default=true())
+    # Quem pagou ou recebeu: o cliente de uma receita, o fornecedor de uma despesa (texto livre)
+    contraparte: Mapped[str | None] = mapped_column(String(120))
 
     espaco: Mapped["Espaco"] = relationship(back_populates="transacoes")
     categoria: Mapped[Categoria] = relationship(back_populates="transacoes", lazy="joined")

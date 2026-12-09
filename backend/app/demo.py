@@ -203,7 +203,7 @@ def criar_empresa_demo(sessao: Session, dono: Usuario, hoje: date, sorteio: rand
         sessao.add(Meta(espaco=empresa, categoria=categoria[nome], limite_mensal=centavos(limite)))
     sessao.flush()
 
-    def lancar(descricao, valor, tipo, quando, nome_categoria, conta=conta_pj, cartao=None, pago=True):
+    def lancar(descricao, valor, tipo, quando, nome_categoria, conta=conta_pj, cartao=None, pago=True, contraparte=None):
         if quando > hoje:
             if cartao is not None:
                 return  # compra no cartão não fica pendente
@@ -219,6 +219,7 @@ def criar_empresa_demo(sessao: Session, dono: Usuario, hoje: date, sorteio: rand
                 conta=None if cartao else conta,
                 cartao=cartao,
                 pago=pago,
+                contraparte=contraparte,
             )
         )
 
@@ -226,27 +227,34 @@ def criar_empresa_demo(sessao: Session, dono: Usuario, hoje: date, sorteio: rand
         ano, mes = somar_meses(hoje.year, hoje.month, -passo)
         faturamento = 0
         for cliente, mensalidade in CLIENTES:
-            lancar(f"Mensalidade: {cliente}", mensalidade, RECEITA, date(ano, mes, 10), "Serviços")
+            lancar("Mensalidade", mensalidade, RECEITA, date(ano, mes, 10), "Serviços", contraparte=cliente)
             faturamento += mensalidade
         if mes % 2 == 0:
             projeto = sorteio.choice(["site institucional", "loja virtual", "app de agendamento", "sistema de estoque"])
             valor = sorteio.choice([4800, 6500, 9200])
-            lancar(f"Projeto: {projeto}", valor, RECEITA, date(ano, mes, 22), "Vendas")
+            cliente = CLIENTES[mes % len(CLIENTES)][0]  # sem sorteio: não muda os números do resto da demo
+            lancar(f"Projeto: {projeto}", valor, RECEITA, date(ano, mes, 22), "Vendas", contraparte=cliente)
             faturamento += valor
 
         lancar("Pró-labore", 3500, DESPESA, date(ano, mes, 5), "Folha de pagamento")
         lancar("Salário: desenvolvedora", 4200, DESPESA, date(ano, mes, 5), "Folha de pagamento")
         lancar("Bolsa: estagiário", 1600, DESPESA, date(ano, mes, 5), "Folha de pagamento")
-        lancar("Aluguel do coworking", 1400, DESPESA, date(ano, mes, 8), "Aluguel")
-        lancar("Honorários do contador", 450, DESPESA, date(ano, mes, 12), "Fornecedores")
-        lancar("DAS (Simples Nacional)", faturamento * 0.06, DESPESA, date(ano, mes, 20), "Impostos")
+        lancar("Aluguel do coworking", 1400, DESPESA, date(ano, mes, 8), "Aluguel", contraparte="Coworking Centro")
+        lancar("Honorários do contador", 450, DESPESA, date(ano, mes, 12), "Fornecedores", contraparte="Costa Contabilidade")
+        lancar("DAS (Simples Nacional)", faturamento * 0.06, DESPESA, date(ano, mes, 20), "Impostos", contraparte="Receita Federal")
         lancar("Licenças de software", 260, DESPESA, date(ano, mes, 3), "Fornecedores", cartao=cartao)
         lancar("Servidores na nuvem", sorteio.uniform(380, 520), DESPESA, date(ano, mes, 15), "Fornecedores", cartao=cartao)
         lancar("Anúncios online", sorteio.uniform(500, 850), DESPESA, date(ano, mes, 18), "Marketing", cartao=cartao)
 
     # Atrasados, para a tela de contas a pagar e receber ter o que mostrar
-    lancar("Projeto: app de agendamento (2ª parcela)", 3500, RECEITA, hoje - timedelta(days=6), "Vendas", pago=False)
-    lancar("Manutenção do ar-condicionado", 380, DESPESA, hoje - timedelta(days=2), "Fornecedores", pago=False)
+    lancar(
+        "Projeto: app de agendamento (2ª parcela)", 3500, RECEITA, hoje - timedelta(days=6), "Vendas",
+        pago=False, contraparte="Clínica Sorriso",
+    )
+    lancar(
+        "Manutenção do ar-condicionado", 380, DESPESA, hoje - timedelta(days=2), "Fornecedores",
+        pago=False, contraparte="Clima Frio Refrigeração",
+    )
     sessao.flush()
 
     pagar_faturas_vencidas(sessao, empresa, [(cartao, conta_pj)], hoje)

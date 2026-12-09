@@ -36,6 +36,7 @@ export function ListaTransacoes({ transacoes, comData = false, acao }: Props) {
                 <span className="linha-titulo">{transacao.descricao}</span>
                 <span className="linha-detalhe">
                   {!transacao.pago && <EtiquetaPendente transacao={transacao} />}
+                  {transacao.contraparte && `${transacao.contraparte} · `}
                   {transacao.categoria.nome}
                   {origem && ` · ${origem}`}
                   {comData && ` · ${transacao.data.slice(8, 10)}/${transacao.data.slice(5, 7)}`}

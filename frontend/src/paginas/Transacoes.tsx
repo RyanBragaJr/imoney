@@ -155,10 +155,10 @@ export function Transacoes() {
       <div className="filtros" role="search">
         <label className="campo-busca">
           <Search size={17} aria-hidden="true" />
-          <span className="sr-only">Buscar na descrição</span>
+          <span className="sr-only">Buscar na descrição ou no cliente/fornecedor</span>
           <input
             type="search"
-            placeholder="Buscar: mercado, aluguel..."
+            placeholder="Buscar: aluguel, nome do cliente..."
             value={buscaDigitada}
             onChange={(e) => setBuscaDigitada(e.target.value)}
           />

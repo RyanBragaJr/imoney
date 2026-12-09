@@ -4,7 +4,7 @@ from datetime import date
 from decimal import Decimal
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, PlainSerializer, StringConstraints
+from pydantic import AfterValidator, BaseModel, ConfigDict, EmailStr, Field, PlainSerializer, StringConstraints
 
 from app.models import Papel, TipoConta, TipoEspaco, TipoTransacao
 
@@ -17,6 +17,9 @@ Dinheiro = Annotated[
 ]
 # Valor de saída (pode ser negativo, como um saldo), também como número no JSON
 ValorSaida = Annotated[Decimal, PlainSerializer(float, return_type=float, when_used="json")]
+
+# Campo de texto que pode ficar em branco: vazio vira None (e, na edição, apaga o que havia)
+TextoOpcional = Annotated[str | None, Field(max_length=120), AfterValidator(lambda texto: texto or None)]
 # Saldo inicial de uma conta: pode ser zero ou até negativo (cheque especial)
 ValorLivre = Annotated[
     Decimal,
@@ -183,6 +186,7 @@ class TransacaoCriar(Entrada):
     cartao_id: int | None = None
     # False: conta a pagar (ou a receber) que ainda não mexeu no saldo; a data vira o vencimento
     pago: bool = True
+    contraparte: TextoOpcional = Field(default=None, examples=["Clínica Sorriso"])
 
 
 class TransacaoAtualizar(Entrada):
@@ -194,6 +198,7 @@ class TransacaoAtualizar(Entrada):
     conta_id: int | None = None
     cartao_id: int | None = None
     pago: bool | None = None
+    contraparte: TextoOpcional = None
 
 
 class TransacaoSaida(BaseModel):
@@ -208,6 +213,7 @@ class TransacaoSaida(BaseModel):
     conta: ContaResumo | None
     cartao: CartaoResumo | None
     pago: bool
+    contraparte: str | None
 
 
 # ----------------------------------------------------------------- usuários e login

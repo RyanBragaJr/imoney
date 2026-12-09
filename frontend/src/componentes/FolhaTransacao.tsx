@@ -27,6 +27,7 @@ type Valores = {
   categoriaId: string;
   /** "conta:3" ou "cartao:2" */
   origem: string;
+  contraparte: string;
 };
 
 function validar(valores: Valores): Partial<Record<Campo, string>> {
@@ -66,6 +67,7 @@ export function FolhaTransacao({ aberta, pedido, categorias, contas, cartoes, ao
     data: transacao?.data ?? hojeIso(),
     categoriaId: transacao ? String(transacao.categoria.id) : "",
     origem: origemInicial(pedido, contas),
+    contraparte: transacao?.contraparte ?? "",
   });
   const [pago, setPago] = useState(transacao?.pago ?? pedido.pago ?? true);
   const [tocados, setTocados] = useState<Set<Campo>>(new Set());
@@ -110,6 +112,8 @@ export function FolhaTransacao({ aberta, pedido, categorias, contas, cartoes, ao
       conta_id: onde === "conta" ? Number(idOrigem) : null,
       cartao_id: onde === "cartao" ? Number(idOrigem) : null,
       pago: noCartao || pago,
+      // Vazio vai como "" mesmo: na edição, é o que apaga o nome que havia
+      contraparte: valores.contraparte.trim(),
     };
 
     setEnviando(true);
@@ -224,6 +228,17 @@ export function FolhaTransacao({ aberta, pedido, categorias, contas, cartoes, ao
             {erroDe("descricao")}
           </small>
         )}
+      </div>
+
+      <div className="campo">
+        <label htmlFor={`${id}-contraparte`}>{tipo === "despesa" ? "Fornecedor" : "Cliente"} (opcional)</label>
+        <input
+          id={`${id}-contraparte`}
+          value={valores.contraparte}
+          onChange={(e) => mudar({ contraparte: e.target.value })}
+          maxLength={120}
+          placeholder={tipo === "despesa" ? "Quem recebeu o pagamento" : "Quem pagou"}
+        />
       </div>
 
       <fieldset className="campo">

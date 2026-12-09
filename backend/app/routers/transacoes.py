@@ -2,7 +2,7 @@ from datetime import date
 from typing import Annotated
 
 from fastapi import APIRouter, HTTPException, Query, Response, status
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 
 from app.dependencias import EspacoAtual, Sessao
 from app.models import Cartao, Categoria, Conta, Espaco, TipoTransacao, Transacao
@@ -75,7 +75,7 @@ def listar(
     cartao_id: int | None = None,
     inicio: Annotated[date | None, Query(description="Data inicial (inclusive)")] = None,
     fim: Annotated[date | None, Query(description="Data final (inclusive)")] = None,
-    busca: Annotated[str | None, Query(description="Procura na descrição")] = None,
+    busca: Annotated[str | None, Query(description="Procura na descrição e no cliente/fornecedor")] = None,
     pago: Annotated[bool | None, Query(description="false: só as contas a pagar e a receber")] = None,
     limite: Annotated[int, Query(ge=1, le=200)] = 50,
     deslocamento: Annotated[int, Query(ge=0)] = 0,
@@ -94,7 +94,8 @@ def listar(
     if fim is not None:
         filtros.append(Transacao.data <= fim)
     if busca:
-        filtros.append(Transacao.descricao.ilike(f"%{busca.strip()}%"))
+        termo = f"%{busca.strip()}%"
+        filtros.append(or_(Transacao.descricao.ilike(termo), Transacao.contraparte.ilike(termo)))
     if pago is not None:
         filtros.append(Transacao.pago.is_(pago))
 

@@ -112,6 +112,8 @@ export type Transacao = {
   cartao: CartaoResumo | null;
   /** false: conta a pagar (ou a receber) que ainda não mexeu no saldo; a data é o vencimento */
   pago: boolean;
+  /** Quem pagou ou recebeu: o cliente de uma receita, o fornecedor de uma despesa */
+  contraparte: string | null;
 };
 
 export type FaturaDetalhe = Fatura & { transacoes: Transacao[] };
