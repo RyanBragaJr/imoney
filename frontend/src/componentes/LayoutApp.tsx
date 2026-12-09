@@ -1,7 +1,9 @@
+import { useEffect, useRef } from "react";
 import {
   ArrowLeftRight,
   CalendarClock,
   CreditCard,
+  Ellipsis,
   Eye,
   EyeOff,
   FileChartColumn,
@@ -12,11 +14,12 @@ import {
   Tags,
   Target,
 } from "lucide-react";
-import { NavLink, Outlet } from "react-router";
+import { NavLink, Outlet, useLocation, useNavigate } from "react-router";
 
 import { ProvedorApp } from "../app/ProvedorApp";
 import { useApp } from "../app/useApp";
 import { useAuth } from "../auth/useAuth";
+import { atalhoDe } from "../utils/atalhos";
 import { Marca } from "./Marca";
 import { SeletorEspaco } from "./SeletorEspaco";
 
@@ -31,9 +34,10 @@ const SECOES = [
   { para: "/categorias", nome: "Categorias", curto: "Categorias", Icone: Tags },
 ];
 
-// No celular cabem quatro atalhos e o "+" no meio; Contas fica no painel ("Minhas contas") e as
-// contas a pagar e receber, no aviso do painel
-const ABAS_CELULAR = ["/", "/transacoes", "/cartoes", "/metas"];
+// No celular cabem três abas, o "+" no meio e o "Mais", que abre as outras seções
+const ABAS_CELULAR = ["/", "/transacoes", "/pendentes"];
+const ABAS = SECOES.filter((s) => ABAS_CELULAR.includes(s.para));
+const OUTRAS = SECOES.filter((s) => !ABAS_CELULAR.includes(s.para));
 
 function iniciais(nome: string): string {
   const partes = nome.trim().split(/\s+/);
@@ -60,7 +64,29 @@ function BotaoOlho({ comTexto = false }: { comTexto?: boolean }) {
 function Estrutura() {
   const { usuario, sair } = useAuth();
   const { abrirTransacao, somenteLeitura } = useApp();
+  const navegar = useNavigate();
+  const { pathname } = useLocation();
+  const menuMais = useRef<HTMLDivElement>(null);
   const nome = usuario?.nome ?? "";
+  const emOutra = OUTRAS.some((s) => pathname.startsWith(s.para));
+
+  useEffect(() => {
+    function aoTeclar(evento: KeyboardEvent) {
+      const atalho = atalhoDe(evento);
+      // preventDefault: sem ele, a tecla seria digitada no campo que acabou de receber o foco
+      if (atalho === "nova" && !somenteLeitura) {
+        evento.preventDefault();
+        abrirTransacao();
+      } else if (atalho === "busca") {
+        evento.preventDefault();
+        const busca = document.getElementById("busca-transacoes");
+        if (busca) busca.focus();
+        else navegar("/transacoes", { state: { focarBusca: true } });
+      }
+    }
+    document.addEventListener("keydown", aoTeclar);
+    return () => document.removeEventListener("keydown", aoTeclar);
+  }, [abrirTransacao, navegar, somenteLeitura]);
 
   return (
     <div className="app">
@@ -78,9 +104,10 @@ function Estrutura() {
         </nav>
 
         {!somenteLeitura && (
-          <button type="button" className="botao-principal botao-largo" onClick={() => abrirTransacao()}>
+          <button type="button" className="botao-principal botao-largo" onClick={() => abrirTransacao()} aria-keyshortcuts="N">
             <Plus size={18} strokeWidth={2.4} />
             Nova transação
+            <kbd className="atalho" aria-hidden="true">N</kbd>
           </button>
         )}
 
@@ -119,30 +146,41 @@ function Estrutura() {
         </main>
       </div>
 
-      {/* Celular: barra de baixo com o "+" no meio */}
+      {/* Celular: barra de baixo com o "+" no meio e o "Mais" no fim */}
       <nav className="barra-inferior" aria-label="Seções">
-        {SECOES.filter((s) => ABAS_CELULAR.includes(s.para))
-          .slice(0, 2)
-          .map(({ para, curto, Icone }) => (
-            <NavLink key={para} to={para} end={para === "/"} className="aba">
-              <Icone size={20} />
-              <span>{curto}</span>
-            </NavLink>
-          ))}
+        {ABAS.slice(0, 2).map(({ para, curto, Icone }) => (
+          <NavLink key={para} to={para} end={para === "/"} className="aba">
+            <Icone size={20} />
+            <span>{curto}</span>
+          </NavLink>
+        ))}
         {!somenteLeitura && (
           <button type="button" className="aba-mais" onClick={() => abrirTransacao()} aria-label="Nova transação">
             <Plus size={24} strokeWidth={2.6} />
           </button>
         )}
-        {SECOES.filter((s) => ABAS_CELULAR.includes(s.para))
-          .slice(2)
-          .map(({ para, curto, Icone }) => (
-            <NavLink key={para} to={para} className="aba">
-              <Icone size={20} />
-              <span>{curto}</span>
+        {ABAS.slice(2).map(({ para, curto, Icone }) => (
+          <NavLink key={para} to={para} className="aba">
+            <Icone size={20} />
+            <span>{curto}</span>
+          </NavLink>
+        ))}
+        <button type="button" className={`aba aba-botao ${emOutra ? "active" : ""}`} popoverTarget="menu-mais">
+          <Ellipsis size={20} />
+          <span>Mais</span>
+        </button>
+      </nav>
+      {/* Popover nativo: fecha sozinho com Esc ou tocando fora */}
+      <div id="menu-mais" popover="auto" ref={menuMais} className="menu-mais">
+        <nav aria-label="Outras seções">
+          {OUTRAS.map(({ para, nome: rotulo, Icone }) => (
+            <NavLink key={para} to={para} className="item-lateral" onClick={() => menuMais.current?.hidePopover()}>
+              <Icone size={18} />
+              <span>{rotulo}</span>
             </NavLink>
           ))}
-      </nav>
+        </nav>
+      </div>
     </div>
   );
 }

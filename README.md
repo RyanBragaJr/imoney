@@ -33,6 +33,7 @@
 **E para você**
 - Um **espaço pessoal**, a um clique no seletor do menu, com as mesmas ferramentas para as suas finanças.
 - **Privacidade na tela:** um "olhinho" esconde os valores quando tem alguém do lado.
+- **Atalhos de teclado:** `N` lança uma transação e `/` vai direto para a busca.
 
 | A pagar e receber | Equipe com papéis |
 | :---: | :---: |

@@ -2774,3 +2774,61 @@ a.legenda-linha:hover {
 .tabela-dre tr td.negativo {
   color: var(--vermelho-texto);
 }
+
+/* Dica do atalho de teclado; some nas telas de toque, que não têm teclado */
+.atalho {
+  padding: 0 5px;
+  border: 1px solid currentColor;
+  border-radius: 5px;
+  font-family: inherit;
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1.4;
+  opacity: 0.55;
+}
+
+@media (hover: none) {
+  .atalho {
+    display: none;
+  }
+}
+
+/* Celular: a aba "Mais" é um botão com cara de aba */
+.aba-botao {
+  border: none;
+  background: none;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+/* O menu do "Mais" sobe logo acima da barra de baixo, no canto da aba */
+.menu-mais {
+  inset: auto 10px calc(76px + env(safe-area-inset-bottom)) auto;
+  width: min(250px, calc(100vw - 20px));
+  margin: 0;
+  padding: 6px;
+  border: 1px solid var(--borda);
+  border-radius: 16px;
+  background: var(--superficie);
+  color: var(--texto);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.5);
+  opacity: 0;
+  translate: 0 8px;
+  transition:
+    opacity 0.18s,
+    translate 0.18s,
+    display 0.18s allow-discrete,
+    overlay 0.18s allow-discrete;
+}
+
+.menu-mais:popover-open {
+  opacity: 1;
+  translate: 0 0;
+}
+
+@starting-style {
+  .menu-mais:popover-open {
+    opacity: 0;
+    translate: 0 8px;
+  }
+}

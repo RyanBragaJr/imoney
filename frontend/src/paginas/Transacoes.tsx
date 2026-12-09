@@ -1,6 +1,6 @@
 import { useEffect, useState, type CSSProperties } from "react";
 import { FileSpreadsheet, Plus, Search } from "lucide-react";
-import { useSearchParams } from "react-router";
+import { useLocation, useSearchParams } from "react-router";
 
 import type { Cartao, Categoria, Conta, Resumo, TipoTransacao, Transacao } from "../api/tipos";
 import { useApi } from "../api/useApi";
@@ -37,6 +37,8 @@ function agruparPorDia(transacoes: Transacao[]) {
 export function Transacoes() {
   const { abrirTransacao, somenteLeitura } = useApp();
   const [parametros, setParametros] = useSearchParams();
+  // Veio pelo atalho "/" de outra tela: já entra com a busca focada
+  const focarBusca = Boolean((useLocation().state as { focarBusca?: boolean } | null)?.focarBusca);
 
   // Os atalhos do painel chegam com filtros na URL (ex.: ?mes=2026-11&tipo=despesa&categoria=4)
   const [mes, setMes] = useState(() => {
@@ -159,11 +161,17 @@ export function Transacoes() {
           <Search size={17} aria-hidden="true" />
           <span className="sr-only">Buscar na descrição ou no cliente/fornecedor</span>
           <input
+            id="busca-transacoes"
             type="search"
             placeholder="Buscar: aluguel, nome do cliente..."
+            aria-keyshortcuts="/"
+            autoFocus={focarBusca}
             value={buscaDigitada}
             onChange={(e) => setBuscaDigitada(e.target.value)}
           />
+          <kbd className="atalho" aria-hidden="true">
+            /
+          </kbd>
         </label>
 
         <fieldset className="segmentado segmentado-3" style={{ "--indice": indiceTipo } as CSSProperties}>
