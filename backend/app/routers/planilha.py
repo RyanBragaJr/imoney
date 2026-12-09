@@ -21,12 +21,16 @@ from sqlalchemy import select
 from app.dependencias import EspacoAtual, Sessao, UsuarioAtual
 from app.models import Cartao, Categoria, Conta, Espaco, Meta, PagamentoFatura, TipoTransacao, Transacao
 from app.routers.dashboard import montar_dre
-from app.routers.transacoes import resolver_origem, validar_categoria
+from app.routers.transacoes import conferir_pendente, resolver_origem, validar_categoria
 from app.schemas import LinhaPlanilha, ResultadoImportacao, TransacaoCriar
 
 router = APIRouter(prefix="/planilha", tags=["Planilha"])
 
 COLUNAS = ["Data", "Descrição", "Valor", "Tipo", "Categoria", "Conta ou cartão"]
+# Opcionais, depois das 6 obrigatórias: planilhas antigas (só com as 6) continuam entrando.
+# "Lançado por" só sai no backup; na importação, quem importa vira o autor.
+COLUNAS_EXTRAS = ["Pago", "Cliente ou fornecedor", "Lançado por"]
+PAGO = {"": True, "sim": True, "s": True, "não": False, "nao": False, "n": False}
 MAX_BYTES = 2 * 1024 * 1024
 MAX_DESCOMPACTADO = 30 * 1024 * 1024  # um .xlsx é um zip: barra arquivos pequenos que "explodem" ao abrir
 MAX_LINHAS = 2000
@@ -84,7 +88,7 @@ def baixar_modelo(sessao: Sessao, espaco: EspacoAtual):
     """Planilha em branco para preencher no Excel, com listas das suas categorias, contas e cartões."""
     planilha = Workbook()
     planilha.remove(planilha.active)
-    aba = nova_aba(planilha, "Transações", COLUNAS, [])
+    aba = nova_aba(planilha, "Transações", COLUNAS + COLUNAS_EXTRAS[:2], [])
 
     categorias = sorted({c.nome for c in do_espaco(sessao, espaco, Categoria)})
     origens = [c.nome for c in do_espaco(sessao, espaco, Conta)]
@@ -109,6 +113,8 @@ def baixar_modelo(sessao: Sessao, espaco: EspacoAtual):
         regra("E", "Uma das suas categorias", type="list", formula1=lista("B", len(categorias)))
     if origens:
         regra("F", "Vazio usa a primeira conta", type="list", formula1=lista("C", len(origens)), allow_blank=True)
+    regra("G", "sim ou não. Vazio = sim; não = conta a pagar ou a receber", type="list", formula1='"sim,não"', allow_blank=True)
+    regra("H", "Opcional, até 120 letras", type="textLength", operator="lessThanOrEqual", formula1="120", allow_blank=True)
     return enviar_planilha(planilha, "imoney-modelo.xlsx")
 
 
@@ -123,8 +129,12 @@ def baixar_meus_dados(sessao: Sessao, espaco: EspacoAtual):
     nova_aba(
         planilha,
         "Transações",
-        COLUNAS,
-        ([t.data, t.descricao, t.valor, t.tipo.value, t.categoria.nome, nome_da_origem(t)] for t in transacoes),
+        COLUNAS + COLUNAS_EXTRAS,
+        (
+            [t.data, t.descricao, t.valor, t.tipo.value, t.categoria.nome, nome_da_origem(t)]
+            + ["sim" if t.pago else "não", t.contraparte, t.criado_por.nome if t.criado_por else None]
+            for t in transacoes
+        ),
     )
     nova_aba(
         planilha,
@@ -270,7 +280,10 @@ def mostrar(valor) -> str:
 
 def montar_transacao(sessao: Sessao, espaco: Espaco, celulas: tuple, categorias: dict, origens: dict) -> Transacao:
     """Transforma uma linha em transação (ainda fora do banco), com as mesmas regras do cadastro manual."""
-    data, descricao, valor, tipo, categoria, origem = (list(celulas) + [None] * 6)[:6]
+    data, descricao, valor, tipo, categoria, origem, pago, contraparte = (list(celulas) + [None] * 8)[:8]
+    pago = PAGO.get(texto(pago).lower())
+    if pago is None:
+        raise ValueError('Pago precisa ser "sim" ou "não"')
     if texto(tipo).lower() not in ("receita", "despesa"):
         raise ValueError('O tipo precisa ser "receita" ou "despesa"')
     tipo = TipoTransacao(texto(tipo).lower())
@@ -289,7 +302,13 @@ def montar_transacao(sessao: Sessao, espaco: Espaco, celulas: tuple, categorias:
 
     try:
         dados = TransacaoCriar(
-            descricao=texto(descricao), valor=ler_valor(valor), tipo=tipo, data=ler_data(data), categoria_id=escolhida.id
+            descricao=texto(descricao),
+            valor=ler_valor(valor),
+            tipo=tipo,
+            data=ler_data(data),
+            categoria_id=escolhida.id,
+            pago=pago,
+            contraparte=texto(contraparte),
         )
         validar_categoria(sessao, espaco, escolhida.id, tipo)
         conta_id, cartao_id = resolver_origem(sessao, espaco, tipo, conta_id, cartao_id)
@@ -301,10 +320,16 @@ def montar_transacao(sessao: Sessao, espaco: Espaco, celulas: tuple, categorias:
             {
                 "valor": "O valor precisa ser maior que zero, com no máximo 2 casas decimais",
                 "descricao": "A descrição precisa ter de 1 a 120 letras",
+                "contraparte": "O cliente ou fornecedor pode ter até 120 letras",
             }.get(campo, "Confira esta linha")
         ) from None
     campos = dados.model_dump(exclude={"conta_id", "cartao_id"})
-    return Transacao(**campos, conta_id=conta_id, cartao_id=cartao_id, espaco_id=espaco.id)
+    transacao = Transacao(**campos, conta_id=conta_id, cartao_id=cartao_id, espaco_id=espaco.id)
+    try:
+        conferir_pendente(transacao)  # a mesma regra do cadastro: compra no cartão não fica pendente
+    except HTTPException as erro:
+        raise ValueError(erro.detail) from None
+    return transacao
 
 
 def chave(transacao: Transacao) -> tuple:
@@ -356,7 +381,7 @@ def importar(arquivo: UploadFile, sessao: Sessao, espaco: EspacoAtual, usuario: 
     resultado: list[LinhaPlanilha] = []
     validas: list[tuple[LinhaPlanilha, Transacao]] = []
     for numero, celulas in dados:
-        linha = LinhaPlanilha(linha=numero, celulas=[mostrar(v) for v in (list(celulas) + [None] * 6)[:6]])
+        linha = LinhaPlanilha(linha=numero, celulas=[mostrar(v) for v in (list(celulas) + [None] * 8)[:8]])
         try:
             validas.append((linha, montar_transacao(sessao, espaco, celulas, categorias, origens)))
         except ValueError as erro:

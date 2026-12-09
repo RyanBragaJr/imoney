@@ -28,7 +28,7 @@
 - **Planilha do Excel:**
   - baixar um modelo com listas das suas categorias e contas;
   - importar `.xlsx` ou `.csv` com prévia linha a linha antes de gravar;
-  - baixar todos os dados.
+  - baixar todos os dados, com o cliente ou fornecedor, quem lançou e se já foi pago.
 
 **E para você**
 - Um **espaço pessoal**, a um clique no seletor do menu, com as mesmas ferramentas para as suas finanças.

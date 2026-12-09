@@ -3,7 +3,7 @@ from datetime import date
 
 from openpyxl import Workbook, load_workbook
 
-from app.routers.planilha import COLUNAS
+from app.routers.planilha import COLUNAS, COLUNAS_EXTRAS
 
 
 def planilha_xlsx(*linhas) -> bytes:
@@ -32,10 +32,10 @@ def test_modelo_tem_o_cabecalho_e_as_listas_da_pessoa(cliente):
     resposta = cliente.get("/planilha/modelo")
     assert resposta.status_code == 200
     planilha = load_workbook(io.BytesIO(resposta.content))
-    assert [c.value for c in planilha["Transações"][1]] == COLUNAS
+    assert [c.value for c in planilha["Transações"][1]] == COLUNAS + COLUNAS_EXTRAS[:2]
     assert "Alimentação" in [c.value for c in planilha["Listas"]["B"]]
     assert "Carteira" in [c.value for c in planilha["Listas"]["C"]]
-    assert len(planilha["Transações"].data_validations.dataValidation) == 5
+    assert len(planilha["Transações"].data_validations.dataValidation) == 7
 
 
 def test_previa_aponta_o_erro_de_cada_linha_e_nao_grava_nada(cliente):
@@ -118,3 +118,42 @@ def test_recusa_arquivos_estranhos(cliente):
     assert importar(cliente, b"a" * (2 * 1024 * 1024 + 1), nome="grande.csv").status_code == 413
     sem_cabecalho = "10/11/2026;Mercado;10;despesa;Alimentação;\r\n".encode()
     assert "cabeçalho" in importar(cliente, sem_cabecalho, nome="x.csv").json()["detail"]
+
+
+def test_backup_traz_pago_cliente_e_quem_lancou(cliente, criar_transacao):
+    criar_transacao(descricao="Boleto do aluguel", pago=False, contraparte="Imobiliária Centro")
+
+    aba = load_workbook(io.BytesIO(cliente.get("/planilha/backup").content))["Transações"]
+    assert [celula.value for celula in aba[1]] == COLUNAS + COLUNAS_EXTRAS
+    assert [celula.value for celula in aba[2]][6:] == ["não", "Imobiliária Centro", "Ana"]
+
+
+def test_importa_pago_e_cliente_e_aceita_planilha_antiga(cliente):
+    conteudo = planilha_xlsx(
+        (date(2026, 11, 10), "Aluguel da sala", 1200, "despesa", "Moradia", "", "não", "Imobiliária Centro"),
+        (date(2026, 11, 11), "Mercado", 50, "despesa", "Alimentação"),  # só as 6 colunas antigas
+    )
+    assert importar(cliente, conteudo, confirmar=True).json()["importadas"] == 2
+
+    pendentes = cliente.get("/transacoes?pago=false").json()
+    assert [(t["descricao"], t["contraparte"]) for t in pendentes] == [("Aluguel da sala", "Imobiliária Centro")]
+
+
+def test_pago_invalido_e_compra_no_cartao_pendente_viram_erro_na_linha(cliente):
+    cliente.post("/cartoes", json={"nome": "Visa", "limite": 1000, "dia_fechamento": 3, "dia_vencimento": 10})
+    conteudo = planilha_xlsx(
+        (date(2026, 11, 10), "Luz", 90, "despesa", "Moradia", "", "talvez"),
+        (date(2026, 11, 10), "Cinema", 40, "despesa", "Lazer", "Visa (cartão)", "não"),
+    )
+    erros = [linha["erro"] for linha in importar(cliente, conteudo).json()["linhas"]]
+    assert erros == ['Pago precisa ser "sim" ou "não"', "Compra no cartão não fica pendente: ela entra na fatura"]
+
+
+def test_backup_de_um_espaco_entra_em_outro_com_as_contas_em_aberto(cliente, outro_cliente, criar_transacao):
+    criar_transacao(descricao="Boleto do aluguel", pago=False, contraparte="Imobiliária Centro")
+    criar_transacao(descricao="Mercado")
+    backup = cliente.get("/planilha/backup").content
+
+    assert importar(outro_cliente, backup, confirmar=True).json()["importadas"] == 2
+    pendentes = outro_cliente.get("/transacoes?pago=false").json()
+    assert [(t["descricao"], t["contraparte"]) for t in pendentes] == [("Boleto do aluguel", "Imobiliária Centro")]
