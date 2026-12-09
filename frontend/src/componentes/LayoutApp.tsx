@@ -14,7 +14,7 @@ import {
   Tags,
   Target,
 } from "lucide-react";
-import { NavLink, Outlet, useLocation, useNavigate } from "react-router";
+import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router";
 
 import { ProvedorApp } from "../app/ProvedorApp";
 import { useApp } from "../app/useApp";
@@ -63,6 +63,20 @@ function BotaoOlho({ comTexto = false }: { comTexto?: boolean }) {
   );
 }
 
+/** O logo volta para a visão geral e busca tudo de novo, como um F5 sem recarregar a página. */
+function LinkMarca() {
+  const { avisarMudanca } = useApp();
+  function voltar() {
+    avisarMudanca();
+    window.scrollTo(0, 0);
+  }
+  return (
+    <Link to="/" className="link-marca" aria-label="IMoney: voltar para a visão geral" onClick={voltar}>
+      <Marca />
+    </Link>
+  );
+}
+
 function Estrutura() {
   const { usuario, sair } = useAuth();
   const { abrirTransacao, somenteLeitura, empresa } = useApp();
@@ -97,7 +111,7 @@ function Estrutura() {
     <div className="app">
       {/* Computador: menu lateral */}
       <aside className="barra-lateral">
-        <Marca />
+        <LinkMarca />
         <SeletorEspaco />
         <nav className="menu-lateral" aria-label="Seções">
           {SECOES.map(({ para, nome: rotulo, Icone }) => (
@@ -136,7 +150,7 @@ function Estrutura() {
       <div className="area-principal">
         {/* Celular: topo simples */}
         <header className="topo-celular">
-          <Marca />
+          <LinkMarca />
           <SeletorEspaco />
           <div className="topo-celular-acoes">
             <BotaoOlho />

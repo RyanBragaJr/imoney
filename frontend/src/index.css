@@ -452,8 +452,18 @@ fieldset.campo {
   border-right: 1px solid var(--borda);
 }
 
-.barra-lateral > .marca {
-  padding: 0 8px;
+.barra-lateral > .link-marca {
+  margin: 0 8px;
+}
+
+.link-marca {
+  align-self: flex-start;
+  border-radius: 10px;
+  font-weight: inherit;
+}
+
+.link-marca:hover {
+  text-decoration: none;
 }
 
 .menu-lateral {
