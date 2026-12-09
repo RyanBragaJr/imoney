@@ -41,7 +41,7 @@ SENHA = os.environ.get("IMONEY_DEMO_SENHA", "imoney-demo")
 MESES = 6
 
 # A empresa da demonstração: uma pequena software house, com clientes que pagam todo mês
-EMPRESA = "Amorim Tecnologia"
+EMPRESA = "Braga Tecnologia"
 CLIENTES = [
     ("Clínica Sorriso", 2400),
     ("Mercado Bom Preço", 1900),

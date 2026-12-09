@@ -2570,3 +2570,109 @@ a.legenda-linha:hover {
   font-variant-numeric: tabular-nums;
   text-align: right;
 }
+
+/* Lista do seletor de espaço: no Chrome vira um cartão (select personalizável); nos outros navegadores fica a nativa */
+@supports (appearance: base-select) {
+  .seletor-espaco select,
+  .seletor-espaco ::picker(select) {
+    appearance: base-select;
+  }
+
+  /* O seletor aparece duas vezes (barra lateral e topo do celular): o escopo deixa cada lista presa ao seu */
+  .seletor-espaco {
+    anchor-name: --seletor-espaco;
+    anchor-scope: --seletor-espaco;
+  }
+
+  /* O Chrome desenha o nome numa caixa interna sem reticências: nome comprido esmaece no fim */
+  .seletor-espaco select {
+    padding: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    mask-image: linear-gradient(to right, #000 calc(100% - 20px), transparent);
+  }
+
+  /* A seta fica na caixa de fora, para nunca ser cortada junto com o nome */
+  .seletor-espaco select::picker-icon {
+    display: none;
+  }
+
+  .seletor-espaco::after {
+    content: "";
+    flex: none;
+    width: 7px;
+    height: 7px;
+    margin: -4px 2px 0;
+    border: solid var(--texto-fraco);
+    border-width: 0 1.5px 1.5px 0;
+    rotate: 45deg;
+    transition: rotate 0.2s ease, margin 0.2s ease;
+  }
+
+  .seletor-espaco:has(select:open)::after {
+    margin-top: 4px;
+    rotate: 225deg;
+  }
+
+  /* A lista abre alinhada à caixa inteira (com o ícone), não só ao texto do select */
+  .seletor-espaco ::picker(select) {
+    position-anchor: --seletor-espaco;
+    min-width: anchor-size(width);
+    margin-block: 8px;
+    padding: 6px;
+    border: 1px solid var(--borda);
+    border-radius: 14px;
+    background: var(--superficie-2);
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.5);
+    opacity: 1;
+    transition: opacity 0.15s ease, overlay 0.15s allow-discrete, display 0.15s allow-discrete;
+  }
+
+  @starting-style {
+    .seletor-espaco select:open::picker(select) {
+      opacity: 0;
+    }
+  }
+
+  .seletor-espaco optgroup {
+    padding: 4px 0;
+    color: var(--texto-fraco);
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .seletor-espaco optgroup + optgroup {
+    margin-top: 4px;
+    border-top: 1px solid var(--borda);
+  }
+
+  .seletor-espaco option {
+    padding: 9px 10px;
+    border-radius: 9px;
+    color: var(--texto);
+    font-size: 0.92rem;
+    font-weight: 500;
+    letter-spacing: normal;
+    text-transform: none;
+    cursor: pointer;
+  }
+
+  .seletor-espaco option:is(:hover, :focus-visible) {
+    outline: none;
+    background: color-mix(in srgb, var(--texto) 9%, transparent);
+  }
+
+  .seletor-espaco option:checked {
+    font-weight: 650;
+  }
+
+  .seletor-espaco option::checkmark {
+    color: var(--verde);
+  }
+
+  .seletor-espaco optgroup:last-child option {
+    color: var(--verde);
+  }
+}

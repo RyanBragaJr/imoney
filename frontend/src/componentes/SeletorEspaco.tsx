@@ -54,13 +54,17 @@ export function SeletorEspaco() {
           disabled={!espacos}
           onChange={(e) => escolher(e.target.value)}
         >
-          {espacos?.map((e) => (
-            <option key={e.id} value={e.id}>
-              {e.nome}
-            </option>
-          ))}
-          {atual?.tipo === "empresa" && <option value={MEMBROS}>Membros de {atual.nome}</option>}
-          <option value={NOVO}>+ Nova empresa</option>
+          <optgroup label="Seus espaços">
+            {espacos?.map((e) => (
+              <option key={e.id} value={e.id}>
+                {e.nome}
+              </option>
+            ))}
+          </optgroup>
+          <optgroup label="Gerenciar">
+            {atual?.tipo === "empresa" && <option value={MEMBROS}>Membros da empresa</option>}
+            <option value={NOVO}>+ Nova empresa</option>
+          </optgroup>
         </select>
       </label>
       <FolhaNovaEmpresa aberta={criando} aoFechar={() => setCriando(false)} aoCriar={trocar} />

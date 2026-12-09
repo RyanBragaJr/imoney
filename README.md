@@ -46,7 +46,7 @@ docker compose up --build
 docker compose exec api python -m app.demo   # opcional: cria a conta de demonstração
 ```
 
-Abra **http://localhost:8090** e entre com `ryan@imoney.dev` / `imoney-demo`, ou crie a sua conta. A demonstração já abre na empresa **Amorim Tecnologia**, com 6 meses de dados, contas em aberto e uma contadora como leitora.
+Abra **http://localhost:8090** e entre com `ryan@imoney.dev` / `imoney-demo`, ou crie a sua conta. A demonstração já abre na empresa **Braga Tecnologia**, com 6 meses de dados, contas em aberto e uma contadora como leitora.
 
 ### Sem Docker (para desenvolver)
 
